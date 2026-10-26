@@ -1,18 +1,36 @@
 {% extends "auth/base.html" %}
-{% block title %}Create account{% endblock %}
-{% block intro %}<p class="intro">Your own login. Saved estimates are visible only to you.</p>{% endblock %}
+{% block title %}Create your account{% endblock %}
+{% block corner %}
+<a href="{{ url_for('auth.login') }}" class="auth-corner-btn"><span>Sign in</span></a>
+{% endblock %}
+{% block intro %}<p class="intro">Create a User account and start estimating. One account per email address.</p>{% endblock %}
+{% macro field_error(name) %}{% if errors[name] %}<span class="field-error" id="err-{{ name }}">{{ errors[name] }}</span>{% endif %}{% endmacro %}
+{% macro invalid(name) %}{% if errors[name] %} aria-invalid="true" aria-describedby="err-{{ name }}"{% endif %}{% endmacro %}
 {% block content %}
-<form method="post">
+{% if errors %}<p class="form-summary" role="alert">Please fix the {{ errors|length }} highlighted field{{ 's' if errors|length > 1 }} below.</p>{% endif %}
+<form method="post" data-busy data-password-policy>
   <input type="hidden" name="csrf" value="{{ csrf_token() }}">
-  <label>Full name
-    <input type="text" name="full_name" value="{{ form.full_name }}" autocomplete="name">
-  </label>
   <label>Username
-    <input type="text" name="username" value="{{ form.username }}" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="40" required autofocus>
+    <input type="text" name="username" value="{{ form.username }}" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="40" pattern="[A-Za-z0-9_.\-]+" title="Use letters, numbers, dots, underscores or hyphens." required{{ invalid('username') }}{% if not form.username %} autofocus{% endif %}>
+    {{ field_error('username') }}
   </label>
-  {% with name="password", label="Password (at least 8 characters)", autocomplete="new-password", minlength=8, autofocus=False %}{% include "partials/password.html" %}{% endwith %}
-  {% with name="confirm", label="Confirm password", autocomplete="new-password", minlength=8, autofocus=False %}{% include "partials/password.html" %}{% endwith %}
-  <button type="submit" class="block">Create account</button>
+  <label>Full name <span class="field-hint">Optional</span>
+    <input type="text" name="full_name" value="{{ form.full_name }}" autocomplete="name" maxlength="100"{{ invalid('full_name') }}>
+    {{ field_error('full_name') }}
+  </label>
+  <label>Email address
+    <input type="email" name="email" value="{{ form.email }}" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" required{{ invalid('email') }}>
+    {{ field_error('email') }}
+  </label>
+  {% with name="password", label="Password", autocomplete="new-password", minlength=10, autofocus=False,
+          hint="At least 10 characters, with letters and numbers.", error=errors.password %}{% include "partials/password.html" %}{% endwith %}
+  {% with name="confirm", label="Confirm password", autocomplete="new-password", minlength=10, autofocus=False, hint=None, error=None %}{% include "partials/password.html" %}{% endwith %}
+  <label class="check check--top">
+    <input type="checkbox" name="terms" value="1" required{% if form.terms == '1' %} checked{% endif %}{{ invalid('terms') }}>
+    <span>I accept the <a href="{{ url_for('auth.terms') }}" target="_blank" rel="noopener">Terms of Use</a> and <a href="{{ url_for('auth.privacy') }}" target="_blank" rel="noopener">Privacy Policy</a>.</span>
+  </label>
+  {{ field_error('terms') }}
+  <button type="submit" class="block" data-busy-text="Creating account…">Register</button>
 </form>
 <p class="auth-switch">Already have an account? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
 {% endblock %}

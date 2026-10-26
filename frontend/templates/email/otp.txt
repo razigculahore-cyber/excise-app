@@ -1,0 +1,8 @@
+Hi {{ user.full_name or user.username }},
+
+Your password reset code is: {{ code }}
+
+This code expires in 5 minutes. Enter it on the verification page in the browser where you requested it.
+Never share this code. If you didn't request a password reset, ignore this email. Your password has not changed.
+
+Excise Fee Estimator

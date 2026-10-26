@@ -1,5 +1,6 @@
 """CSRF protection, security headers and the login / admin / Super Admin guards."""
 import secrets
+import time
 from functools import wraps
 
 from flask import abort, current_app, g, jsonify, redirect, request, session, url_for
@@ -24,7 +25,7 @@ def csrf_token() -> str:
 def check_csrf():
     if request.method in ("POST", "PUT", "PATCH", "DELETE"):
         sent = request.form.get("csrf") or request.headers.get("X-CSRF-Token", "")
-        if not sent or not secrets.compare_digest(sent, session.get("csrf", "")):
+        if not sent or not sent.isascii() or not secrets.compare_digest(sent, session.get("csrf", "")):
             if request.path.startswith("/api/"):
                 return jsonify(error="CSRF token missing or expired. Refresh the page."), 400
             abort(400, "Form expired. Go back, refresh the page and try again.")
@@ -48,17 +49,27 @@ def client_ip() -> str:
     return request.remote_addr or "?"
 
 
-def start_session(user) -> None:
-    """Sign `user` in on this browser. Remembers the account's session version (see _load_user)."""
+def _session_seconds(remember: bool) -> int:
+    cfg = current_app.config
+    return cfg["REMEMBER_DAYS"] * 86400 if remember else cfg["SESSION_HOURS"] * 3600
+
+
+def start_session(user, remember: bool = False) -> None:
+    """Sign `user` in on this browser. Clearing first gives a fresh session (and CSRF token), so
+    nothing set before sign-in carries over. Remembers the account's session version (see _load_user).
+    Without "Remember me" the cookie ends with the browser and expires after SESSION_HOURS idle."""
     session.clear()
-    session.permanent = True
+    session.permanent = remember
     session["user_id"] = user["id"]
     session["ver"] = user["session_version"]
+    session["remember"] = remember
+    session["exp"] = time.time() + _session_seconds(remember)
 
 
 def safe_next(target: str | None) -> str:
     # Only allow redirects back into this site
-    if target and target.startswith("/") and not target.startswith("//") and "\\" not in target:
+    if (target and target.startswith("/") and not target.startswith("//") and "\\" not in target
+            and not any(ord(c) < 32 or ord(c) == 127 for c in target)):
         return target
     return url_for("main.calculator")
 
@@ -69,10 +80,21 @@ def _load_user():
     uid = session.get("user_id")
     if uid is None:
         return None
+    if session.get("exp", 0) < time.time():
+        return None
     user = users.get_active(uid)
     if user is None or user["session_version"] != session.get("ver"):
         return None
+    if users.needs_verification(user) and current_app.config["REQUIRE_EMAIL_VERIFICATION"]:
+        return None
+    session["exp"] = time.time() + _session_seconds(bool(session.get("remember")))
     return user
+
+
+def login_url(path: str) -> str:
+    """Where to send a signed-out visitor: admin pages go to the admin sign-in, keeping the destination."""
+    endpoint = "auth.admin_login" if path.startswith("/admin/") else "auth.login"
+    return url_for(endpoint, next=path)
 
 
 def login_required(view):
@@ -81,7 +103,7 @@ def login_required(view):
         user = _load_user()
         if user is None:
             session.clear()
-            return redirect(url_for("auth.login", next=request.path))
+            return redirect(login_url(request.path))
         g.user = user
         return view(*args, **kwargs)
     return wrapped

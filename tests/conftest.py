@@ -62,10 +62,21 @@ def database_url(tmp_path, request, monkeypatch):
             control.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
 
 
+@pytest.fixture(autouse=True)
+def outbox(monkeypatch):
+    """Emails the app sends during a test. No test ever talks to a real mail server."""
+    sent = []
+    monkeypatch.setattr("backend.services.mail._deliver", sent.append)
+    return sent
+
+
 @pytest.fixture()
 def app(tmp_path, database_url):
     return create_app({"TESTING": True, "SECRET_KEY": "test", "ALLOW_SIGNUP": True,
-                       "DATABASE_URL": database_url, "DATABASE_URL_UNPOOLED": database_url}, instance_dir=str(tmp_path))
+                       "REQUIRE_EMAIL_VERIFICATION": True,
+                       "DATABASE_URL": database_url, "DATABASE_URL_UNPOOLED": database_url,
+                       "SMTP_HOST": "mail.test", "MAIL_FROM": "Excise <no-reply@excise.test>",
+                       "PUBLIC_BASE_URL": "https://excise.test"}, instance_dir=str(tmp_path))
 
 
 class Browser:
@@ -91,7 +102,11 @@ class Browser:
         return self.c.open(url, method=method, json=json, headers={"X-CSRF-Token": self.token()})
 
     def login(self, username, password):
-        return self.post("/login", {"username": username, "password": password})
+        # Helpers use the account's correct portal. Portal-isolation tests post explicit URLs.
+        with self.c.application.app_context():
+            user = users.get_by_login(username)
+            endpoint = "/admin/login" if user and user["role"] != "user" else "/login"
+        return self.post(endpoint, {"username": username, "password": password})
 
     def logout(self):
         return self.post("/logout")
@@ -133,6 +148,25 @@ def boss(make_user):
 def uid_of(app, username: str) -> int:
     with app.app_context():
         return users.get_by_username(username)["id"]
+
+
+def register(browser, outbox, email: str, password: str = "Strongpass123", **extra):  # noqa: S107
+    """Sign up on the website, open the emailed confirmation link and sign in, like a new visitor would."""
+    data = {"username": email.split("@")[0], "full_name": email.split("@")[0].title(),
+            "email": email, "password": password,
+            "confirm": password, "terms": "1", **extra}
+    assert browser.post("/signup", data).status_code == 302
+    assert browser.get(link_in(outbox[-1], "/verify-email/")).status_code == 302
+    assert browser.login(email, password).status_code == 302
+    return browser
+
+
+def link_in(message, path_prefix: str) -> str:
+    """The site path of the first link in an email's text part that starts with path_prefix."""
+    text = message.get_body(("plain",)).get_content()
+    match = re.search(r"https://excise\.test(" + re.escape(path_prefix) + r"\S+)", text)
+    assert match, text
+    return match.group(1)
 
 
 def flashes(resp) -> str:

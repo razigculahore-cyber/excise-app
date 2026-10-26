@@ -13,12 +13,38 @@
     input.type = show ? 'text' : 'password';
     btn.textContent = show ? 'Hide' : 'Show';
     btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    btn.setAttribute('aria-pressed', show ? 'true' : 'false');
   });
 
-  // <form data-confirm="..."> asks before submitting (replaces inline onsubmit, which the CSP blocks)
+  // <form data-confirm="..."> asks before submitting (replaces inline onsubmit, which the CSP blocks).
+  // <form data-busy> disables its submit button while the request runs, so a double click can't post twice.
   document.addEventListener('submit', (e) => {
-    const msg = e.target.getAttribute('data-confirm');
-    if (msg && !window.confirm(msg)) e.preventDefault();
+    const form = e.target;
+    const msg = form.getAttribute('data-confirm');
+    if (msg && !window.confirm(msg)) { e.preventDefault(); return; }
+    if (!form.hasAttribute('data-busy')) return;
+    if (form.dataset.submitting) { e.preventDefault(); return; }
+    form.dataset.submitting = '1';
+    const btn = form.querySelector('button[type=submit]');
+    if (btn) {
+      btn.disabled = true;
+      btn.classList.add('is-busy');
+      btn.setAttribute('aria-busy', 'true');
+      btn.dataset.idleText = btn.textContent;
+      if (btn.dataset.busyText) btn.textContent = btn.dataset.busyText;
+    }
+  });
+  // Coming back with the browser's Back button can restore the page from cache: re-enable its forms
+  window.addEventListener('pageshow', () => {
+    document.querySelectorAll('form[data-submitting]').forEach((f) => {
+      delete f.dataset.submitting;
+      const btn = f.querySelector('button[type=submit]');
+      if (!btn) return;
+      btn.disabled = false;
+      btn.classList.remove('is-busy');
+      btn.removeAttribute('aria-busy');
+      if (btn.dataset.idleText) btn.textContent = btn.dataset.idleText;
+    });
   });
 
   // Close the account menu when clicking elsewhere or pressing Escape

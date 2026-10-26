@@ -24,7 +24,19 @@ Application startup never creates or upgrades PostgreSQL tables.
 There is no public /setup page. After explicit approval, an operator can create the
 single protected Super Admin with `uv run flask --app run create-superadmin USERNAME`.
 It prompts for the password. Never run this against production without approval.
-Signup defaults off; when enabled it creates a normal User only.
+Public signup is enabled by default (ALLOW_SIGNUP=1) and creates a normal User only, who chooses
+a username and email and can immediately use the app or sign in using either identifier.
+Signup does not send a confirmation email; one email can belong to only one account. Staff accounts made by
+an admin or the terminal keep signing in with their username.
+
+Sign-in pages: `/login` for User accounts only (email or username) and `/admin/login` for Admin and
+Super Admin accounts only. `/forgot-password` emails a five-minute, six-digit reset OTP to email
+accounts; it never resets the Super Admin. Previously issued reset links remain supported.
+See [MODULE1_AUTH.md](MODULE1_AUTH.md) for migration 004, security behavior and browser checks.
+Email needs the SMTP_* settings, MAIL_FROM and
+(in production) PUBLIC_BASE_URL from .env.example. For local testing without a real mailbox,
+run a mail catcher such as Mailpit (`docker run -p 1025:1025 -p 8025:8025 axllent/mailpit`),
+set `SMTP_HOST=localhost SMTP_PORT=1025 SMTP_SECURITY=none`, and open http://localhost:8025.
 Admins manage normal users; only the Super Admin may manage admins, review all activity
 and view other users' estimates read-only. Everyone can manage their own estimates.
 

@@ -1,0 +1,36 @@
+{% extends "auth/base.html" %}
+{% block variant %}admin{% endblock %}
+{% block title %}Admin Login{% endblock %}
+{% block corner %}
+<a href="{{ url_for('auth.login') }}" class="auth-corner-btn">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+  <span>User Login</span>
+</a>
+{% endblock %}
+{% block pitch %}
+<p class="auth-badge">Admin console</p>
+<h2>Manage access with confidence.</h2>
+<p>Restricted to administrator accounts. Every sign-in is recorded in the activity log.</p>
+<ul class="auth-points">
+  <li>Add users and manage their access</li>
+  <li>Reset passwords and disable accounts</li>
+  <li>Review sign-in activity and estimates</li>
+</ul>
+{% endblock %}
+{% block eyebrow %}<p class="eyebrow eyebrow--admin">Administrators only</p>{% endblock %}
+{% block intro %}<p class="intro">Sign in with your administrator email or username and password.</p>{% endblock %}
+{% block content %}
+{% if signed_in %}
+  {% set portal = 'admin' %}{% include "auth/_session_notice.html" %}
+{% else %}
+<form method="post" data-busy>
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <label>Email or username
+    <input type="text" name="identifier" value="{{ identifier }}" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required{% if not identifier %} autofocus{% endif %}>
+  </label>
+  {% with name="password", label="Password", autocomplete="current-password", minlength=None, autofocus=identifier, hint=None, error=None %}{% include "partials/password.html" %}{% endwith %}
+  <button type="submit" class="block" data-busy-text="Signing in…">Sign in as Admin</button>
+</form>
+<p class="auth-switch">Not an administrator? <a href="{{ url_for('auth.login') }}">Go to User Login</a></p>
+{% endif %}
+{% endblock %}

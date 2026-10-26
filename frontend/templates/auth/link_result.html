@@ -1,0 +1,25 @@
+{% extends "auth/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="result {{ 'result--ok' if ok else 'result--error' }}" role="status">
+  <span class="result-icon" aria-hidden="true">{% if ok %}
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>{% else %}
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 7v6M12 17h.01"/></svg>{% endif %}
+  </span>
+  <p>{{ text }}</p>
+</div>
+{% if ok %}
+<ol class="steps" aria-label="Sign-up progress">
+  <li class="done">Create account</li>
+  <li class="done">Confirm email</li>
+  <li class="current" aria-current="step">Sign in</li>
+</ol>
+<a class="btn block" href="{{ url_for('auth.login') }}">Continue to sign in</a>
+{% elif mode == "reset" %}
+<a class="btn block" href="{{ url_for('auth.forgot_password') }}">Request a new reset link</a>
+<p class="auth-switch"><a href="{{ url_for('auth.login') }}">Back to sign in</a></p>
+{% else %}
+<a class="btn block" href="{{ url_for('auth.resend_verification') }}">Send a new confirmation link</a>
+<p class="auth-switch"><a href="{{ url_for('auth.login') }}">Back to sign in</a></p>
+{% endif %}
+{% endblock %}

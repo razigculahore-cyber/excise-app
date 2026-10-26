@@ -25,13 +25,13 @@ def test_wrong_password_rejected(boss):
     boss.logout()
     resp = boss.login("boss", "nope-nope")
     assert resp.status_code == 401
-    assert "Wrong username or password" in flashes(resp)
+    assert "Wrong admin username or password" in flashes(resp)
 
 
 def test_unknown_username_rejected_the_same_way(browser):
     resp = browser.login("nobody", "whatever1")
     assert resp.status_code == 401
-    assert "Wrong username or password" in flashes(resp)
+    assert "Wrong email/username or password" in flashes(resp)
 
 
 def test_username_is_case_insensitive(make_user, make_browser):
@@ -58,15 +58,17 @@ def test_signup_can_be_disabled(app, make_browser, boss):
     assert resp.status_code == 302 and resp.headers["Location"].endswith("/login")
 
 
-def test_signup_rejects_duplicate_username(make_browser, boss):
-    resp = make_browser().post("/signup", {"username": "BOSS", "password": "longenough", "confirm": "longenough"})
-    assert resp.status_code == 409
+def test_signup_rejects_duplicate_email(make_browser, outbox):
+    data = {"username": "alpha", "full_name": "A", "email": "a@example.com",
+            "password": "Longenough1", "confirm": "Longenough1", "terms": "1"}
+    assert make_browser().post("/signup", data).status_code == 302
+    assert make_browser().post("/signup", dict(data, email="A@EXAMPLE.com")).status_code == 409
 
 
 def test_disabled_user_is_signed_out(app, make_browser, boss):
-    boss.post("/admin/users/add", {"username": "sara", "password": "sarapass1"})
+    boss.post("/admin/users/add", {"username": "sara", "password": "Sarasecret123"})
     sara = make_browser()
-    sara.login("sara", "sarapass1")
+    sara.login("sara", "Sarasecret123")
     assert sara.get("/").status_code == 200
 
     boss.post(f"/admin/users/{uid_of(app, 'sara')}/disable")
@@ -80,15 +82,15 @@ def test_cannot_disable_or_delete_yourself(app, boss):
 
 
 def test_change_password(boss):
-    resp = boss.post("/account", {"current": "adminpass1", "password": "newpass123", "confirm": "newpass123"})
+    resp = boss.post("/account", {"current": "adminpass1", "password": "Newsecret123", "confirm": "Newsecret123"})
     assert resp.status_code == 302
     boss.logout()
-    assert boss.login("boss", "newpass123").status_code == 302
+    assert boss.login("boss", "Newsecret123").status_code == 302
 
 
 def test_open_redirect_blocked(boss):
     boss.logout()
-    resp = boss.post("/login?next=//evil.example", {"username": "boss", "password": "adminpass1"})
+    resp = boss.post("/admin/login?next=//evil.example", {"username": "boss", "password": "adminpass1"})
     assert resp.headers["Location"] == "/"
 
 

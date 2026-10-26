@@ -44,7 +44,9 @@ def test_sql_injection_in_username_is_harmless(app, make_browser, boss):
     b = make_browser()
     resp = b.login("boss' OR '1'='1", "anything1")
     assert resp.status_code == 401
-    resp = b.post("/signup", {"username": "x');DROP_TABLE_users;--", "password": "longenough", "confirm": "longenough"})
+    resp = b.post("/signup", {"username": "sql-probe", "full_name": "x');DROP TABLE users;--",
+                              "email": "x'--@example.com",
+                              "password": "Longenough1", "confirm": "Longenough1", "terms": "1"})
     assert resp.status_code == 302
     with app.app_context():
         assert users.count() == 2

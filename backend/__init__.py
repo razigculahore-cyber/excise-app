@@ -143,8 +143,29 @@ def _register_errors(app: Flask) -> None:
         return render_template("message.html", title=title, text=text), code
 
     import psycopg
-    app.register_error_handler(DatabaseUnavailable, lambda e: page(503, "Database unavailable", str(e)))
-    app.register_error_handler(psycopg.Error, lambda e: page(503, "Database unavailable", "Database operation failed. Contact the administrator."))
+
+    def database_error(error):
+        from pathlib import Path
+        from traceback import extract_tb
+
+        # Never log exception messages, SQL, parameters, connection URLs or traceback locals.
+        # Even connection-error messages can contain credentials. Keep frame locations only.
+        cause = error
+        if isinstance(error, DatabaseUnavailable) and isinstance(error.__context__, psycopg.Error):
+            cause = error.__context__
+        state = getattr(cause, "sqlstate", None)
+        frames = " -> ".join(
+            f"{Path(frame.filename).name}:{frame.lineno} {frame.name}"
+            for frame in extract_tb(cause.__traceback__)
+        )
+        app.logger.error("Database failure type=%s sqlstate=%s frames=%s", type(cause).__name__, state, frames)
+        if state in ("42703", "42P01"):
+            return page(503, "Database setup required",
+                        "The database schema needs an update. Contact the administrator.")
+        return page(503, "Database unavailable", "Database operation failed. Contact the administrator.")
+
+    app.register_error_handler(DatabaseUnavailable, database_error)
+    app.register_error_handler(psycopg.Error, database_error)
     app.register_error_handler(400, lambda e: page(400, "Please try again", e.description))
     app.register_error_handler(403, lambda e: page(403, "Not allowed", "You don't have permission to open this page."))
     app.register_error_handler(404, lambda e: page(404, "Not found", "That page or record doesn't exist."))

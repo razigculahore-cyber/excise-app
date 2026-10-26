@@ -19,6 +19,12 @@ def calculator():
     return render_template("app/calculator.html", preload=preload)
 
 
+@bp.route("/favicon.ico")
+def favicon():
+    # Browsers ask for /favicon.ico; the file lives with the other static assets (served by Vercel's CDN)
+    return redirect(url_for("static", filename="favicon.ico"), code=301)
+
+
 @bp.route("/estimates")
 @login_required
 def saved_estimates():

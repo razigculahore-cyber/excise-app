@@ -1,0 +1,24 @@
+{% extends "auth/base.html" %}
+{% block title %}Check your email{% endblock %}
+{% block corner %}<a class="auth-corner-btn" href="{{ url_for('auth.login') }}">User Login</a>{% endblock %}
+{% block intro %}<p class="intro">If your account is eligible, a six-digit code is on its way to <strong>{{ email }}</strong>. Check your spam folder too.</p>{% endblock %}
+{% block content %}
+<ol class="steps" aria-label="Password reset progress">
+  <li class="done">Email address</li><li class="current" aria-current="step">Verify code</li><li>New password</li>
+</ol>
+<form method="post" data-busy>
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <label for="otp-code">Verification code</label>
+  <input class="otp-input" id="otp-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required autofocus aria-describedby="otp-help{% if error %} otp-error{% endif %}"{% if error %} aria-invalid="true"{% endif %}>
+  <p class="field-hint" id="otp-help">Enter or paste all six digits. Each code can be used once.</p>
+  {% if error %}<p class="form-summary" id="otp-error" role="alert">{{ error }}</p>{% endif %}
+  <p class="otp-timer" data-otp-expires="{{ expires }}">Codes expire five minutes after being requested.</p>
+  <button type="submit" class="block" data-busy-text="Verifying…">Verify OTP</button>
+</form>
+<form method="post" action="{{ url_for('auth.resend_reset_otp') }}" data-busy>
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <button type="submit" class="block ghost" data-resend-at="{{ resend }}" data-busy-text="Sending…">Resend OTP</button>
+  <p class="field-hint">Wait 60 seconds between requests. Only the newest code works.</p>
+</form>
+<p class="auth-switch"><a href="{{ url_for('auth.forgot_password') }}">Change email</a> · <a href="{{ url_for('auth.login') }}">Back to Login</a></p>
+{% endblock %}

@@ -6,7 +6,7 @@ def test_own_password_change_keeps_this_session_and_ends_others(make_user, make_
     phone = make_user("ali")
     laptop = make_browser()
     assert laptop.login("ali", "alipass1").status_code == 302
-    resp = phone.post("/account", {"current": "alipass1", "password": "newpass99", "confirm": "newpass99"})
+    resp = phone.post("/account", {"current": "alipass1", "password": "Newsecret123", "confirm": "Newsecret123"})
     assert resp.status_code == 302
     assert phone.get("/").status_code == 200
     assert laptop.get("/").status_code == 302
@@ -14,7 +14,7 @@ def test_own_password_change_keeps_this_session_and_ends_others(make_user, make_
 
 def test_password_reset_by_admin_signs_user_out(app, make_user, boss):
     ali = make_user("ali")
-    boss.post(f"/admin/users/{uid_of(app, 'ali')}/reset", {"password": "resetpass1"})
+    boss.post(f"/admin/users/{uid_of(app, 'ali')}/reset", {"password": "Resetsecret123"})
     assert ali.get("/").status_code == 302
     assert ali.api("GET", "/api/me").status_code == 401
 

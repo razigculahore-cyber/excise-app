@@ -1,0 +1,16 @@
+{% extends "auth/base.html" %}
+{% block title %}{% if page == "terms" %}Terms of Use{% else %}Privacy Policy{% endif %}{% endblock %}
+{% block corner %}<a href="{{ url_for('auth.signup') if allow_signup else url_for('auth.login') }}" class="auth-corner-btn"><span>Back</span></a>{% endblock %}
+{% block content %}
+<div class="legal">
+{% if page == "terms" %}
+  <p>Excise Fee Estimator calculates <strong>estimates</strong> of vehicle registration, transfer and tax fees. Results are not official challans or assessments; always confirm the payable amount with the Excise &amp; Taxation department before paying.</p>
+  <p>Keep your password private and don't share your account. An administrator may disable accounts that are misused.</p>
+  <p>The service is provided as-is and may change or be unavailable at times.</p>
+{% else %}
+  <p>We store your name, your email address, a one-way hash of your password (never the password itself) and the estimates you choose to save.</p>
+  <p>Your saved estimates are visible only to you and to the system's Super Administrator. Sign-in activity (time and IP address) is recorded for security.</p>
+  <p>Your email address is used for password recovery. Registration does not require a confirmation email. It isn't sold or shared.</p>
+{% endif %}
+</div>
+{% endblock %}

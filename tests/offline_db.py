@@ -20,7 +20,9 @@ CREATE TABLE IF NOT EXISTS users (
  password_hash TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'user' CHECK(role IN ('user','admin','superadmin')),
  is_active INTEGER NOT NULL DEFAULT 1, session_version INTEGER NOT NULL DEFAULT 1,
  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, last_login TEXT,
+ email TEXT, email_verified_at TEXT,
  CHECK(role <> 'superadmin' OR is_active));
+CREATE UNIQUE INDEX IF NOT EXISTS users_email_ci ON users(lower(email)) WHERE email IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS users_username_key ON users(lower(username));
 CREATE UNIQUE INDEX IF NOT EXISTS users_one_superadmin ON users(role) WHERE role='superadmin';
 CREATE TRIGGER IF NOT EXISTS protect_delete BEFORE DELETE ON users WHEN OLD.role='superadmin'
@@ -35,6 +37,15 @@ CREATE TABLE IF NOT EXISTS audit_log (
  id INTEGER PRIMARY KEY AUTOINCREMENT,at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,user_id INTEGER,
  username TEXT NOT NULL DEFAULT '',event TEXT NOT NULL,detail TEXT NOT NULL DEFAULT '',ip TEXT NOT NULL DEFAULT '');
 CREATE TABLE IF NOT EXISTS failed_logins(username TEXT NOT NULL,ip TEXT NOT NULL,at REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS auth_tokens(
+ id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ purpose TEXT NOT NULL CHECK(purpose IN ('verify_email','reset_password')),token_hash TEXT NOT NULL UNIQUE,
+ created_at REAL NOT NULL,expires_at REAL NOT NULL,used_at REAL);
+CREATE TABLE IF NOT EXISTS rate_events(kind TEXT NOT NULL,key TEXT NOT NULL,at REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS password_reset_challenges(
+ challenge_hash TEXT PRIMARY KEY,user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+ session_version INTEGER,otp_hash TEXT NOT NULL,created_at REAL NOT NULL,expires_at REAL NOT NULL,
+ attempts INTEGER NOT NULL DEFAULT 0,used_at REAL);
 """
 
 
@@ -90,6 +101,21 @@ class OfflineDB:
 
     @contextmanager
     def transaction(self):
+        if self.raw.in_transaction:
+            # Match psycopg nested transactions: inner failures roll back to a savepoint.
+            name = 'nested_' + str(getattr(self, '_depth', 0))
+            self._depth = getattr(self, '_depth', 0) + 1
+            self.raw.execute('SAVEPOINT ' + name)
+            try:
+                yield self
+                self.raw.execute('RELEASE SAVEPOINT ' + name)
+            except BaseException:
+                self.raw.execute('ROLLBACK TO SAVEPOINT ' + name)
+                self.raw.execute('RELEASE SAVEPOINT ' + name)
+                raise
+            finally:
+                self._depth -= 1
+            return
         self.raw.execute('BEGIN IMMEDIATE')
         try:
             yield self

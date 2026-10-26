@@ -142,11 +142,11 @@ def test_lockout_case_insensitive(boss):
 
 def test_password_reset_and_activation(make_browser, boss):
     admin = boss
-    admin.post("/admin/users/add", {"username": "staff", "password": "staffpass1"})
+    admin.post("/admin/users/add", {"username": "staff", "password": "Staffsecret123"})
     from backend.services import users
     with admin.c.application.app_context():
         uid = users.get_by_username("staff")["id"]
-        assert users.get(uid)["password_hash"] != "staffpass1"
+        assert users.get(uid)["password_hash"] != "Staffsecret123"
     admin.post(f"/admin/users/{uid}/reset", {"password": "changedpass1"})
     staff = make_browser()
     assert staff.login("staff", "changedpass1").status_code == 302

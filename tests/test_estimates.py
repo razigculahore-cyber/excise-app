@@ -1,4 +1,4 @@
-from conftest import ESTIMATE
+from conftest import ESTIMATE, register
 
 from backend.db import get_db
 
@@ -32,11 +32,11 @@ def test_invalid_estimate_rejected(boss):
     assert boss.api("POST", "/api/estimates", dict(ESTIMATE, lines=[])).status_code == 400
 
 
-def test_estimates_are_private_to_each_user(make_browser, boss):
+def test_estimates_are_private_to_each_user(make_browser, boss, outbox):
     est_id = boss.api("POST", "/api/estimates", ESTIMATE).get_json()["estimate"]["id"]
 
     other = make_browser()
-    other.post("/signup", {"username": "zara", "password": "zarapass1", "confirm": "zarapass1"})
+    register(other, outbox, "zara@example.com")
     assert other.api("GET", "/api/estimates").get_json()["estimates"] == []
     assert other.get(f"/?estimate={est_id}").status_code == 404
     assert other.api("DELETE", f"/api/estimates/{est_id}").status_code == 404
@@ -51,9 +51,9 @@ def test_delete_own_estimate(boss):
     assert boss.api("GET", "/api/estimates").get_json()["estimates"] == []
 
 
-def test_deleting_user_removes_their_estimates(app, make_browser, boss):
+def test_deleting_user_removes_their_estimates(app, make_browser, boss, outbox):
     staff = make_browser()
-    staff.post("/signup", {"username": "omar", "password": "omarpass1", "confirm": "omarpass1"})
+    register(staff, outbox, "omar@example.com")
     staff.api("POST", "/api/estimates", ESTIMATE)
     uid = staff.api("GET", "/api/me").get_json()["id"]
 

@@ -1,23 +1,32 @@
 {% extends "base.html" %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/auth.js') }}" defer></script>{% endblock %}
+{# Shared sign-in layout. Pages set: title, intro, content, and optionally corner (top-right link),
+   variant ("admin" switches to the darker admin console look) and pitch (left panel text). #}
 {% block body %}
-<div class="auth">
+{% set variant = self.variant()|trim %}
+<div class="auth{% if variant %} auth--{{ variant }}{% endif %}">
   <aside class="auth-aside">
     <a class="brand" href="{{ url_for('auth.login') }}">{% include "partials/brand.html" %}</a>
     <div class="auth-pitch">
+      {% block pitch %}
       <h2>Vehicle fee estimates in seconds.</h2>
       <p>Registration, transfer and tax amounts worked out as you type, using the current fiscal-year slabs.</p>
       <ul class="auth-points">
-        <li>Every staff member signs in with their own account</li>
-        <li>Save estimates to your account and reopen them later</li>
-        <li>Admins manage access and see sign-in activity</li>
+        <li>Sign in with your own account</li>
+        <li>Save estimates and reopen them later</li>
+        <li>Secure access to your saved estimates</li>
       </ul>
+      {% endblock %}
     </div>
     <p class="auth-foot">Estimates only, not official challans.</p>
   </aside>
   <main class="auth-main">
-    <section class="auth-card">
+    <div class="auth-top">{% block corner %}{% endblock %}</div>
+    <section class="auth-card" aria-labelledby="auth-title">
       <div>
-        <h1>{{ self.title() }}</h1>
+        {% block eyebrow %}{% endblock %}
+        <h1 id="auth-title">{{ self.title() }}</h1>
         {% block intro %}{% endblock %}
       </div>
       {% include "partials/flash.html" %}
@@ -26,3 +35,4 @@
   </main>
 </div>
 {% endblock %}
+{% block variant %}{% endblock %}

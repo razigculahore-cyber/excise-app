@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
+<body style="margin:0;padding:24px;background:#EEF2EF;color:#142019;font-family:Arial,sans-serif">
+<table role="presentation" style="max-width:520px;margin:auto;background:#fff;border-radius:12px;width:100%"><tr><td style="padding:28px">
+<p style="color:#0D5C3A;font-weight:bold">Excise Fee Estimator</p>
+<h1 style="font-size:24px">Your password reset code</h1>
+<p>Hi {{ user.full_name or user.username }}, enter this code in the browser where you requested the reset.</p>
+<p style="font:700 32px monospace;letter-spacing:8px;padding:20px;background:#EEF2EF;text-align:center">{{ code }}</p>
+<p>This code expires in <strong>5 minutes</strong> and can be used once. Never share it.</p>
+<p>If you didn't request this, ignore this email. Your password has not changed.</p>
+</td></tr></table></body></html>

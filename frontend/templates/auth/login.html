@@ -1,15 +1,39 @@
 {% extends "auth/base.html" %}
-{% block title %}Sign in{% endblock %}
-{% block intro %}<p class="intro">Use the username and password you were given.</p>{% endblock %}
+{% block title %}User Login{% endblock %}
+{% block corner %}
+<a href="{{ url_for('auth.admin_login') }}" class="auth-corner-btn">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+  <span>Admin Login</span>
+</a>
+{% endblock %}
+{% block intro %}<p class="intro">Welcome back. Sign in to calculate and save vehicle fee estimates.</p>{% endblock %}
 {% block content %}
-<form method="post">
+{% if signed_in %}
+  {% set portal = 'user' %}{% include "auth/_session_notice.html" %}
+{% else %}
+{% if unverified %}
+<form method="post" action="{{ url_for('auth.resend_verification') }}" class="inline-notice" data-busy>
   <input type="hidden" name="csrf" value="{{ csrf_token() }}">
-  <label>Username
-    <input type="text" name="username" value="{{ username }}" autocomplete="username" autocapitalize="none" spellcheck="false" required{% if not username %} autofocus{% endif %}>
-  </label>
-  {% with name="password", label="Password", autocomplete="current-password", minlength=None, autofocus=username %}{% include "partials/password.html" %}{% endwith %}
-  <button type="submit" class="block">Sign in</button>
+  <input type="hidden" name="email" value="{{ unverified }}">
+  <span>Didn't get the confirmation email?</span>
+  <button type="submit" class="small ghost" data-busy-text="Sending…">Resend email</button>
 </form>
-<p class="auth-switch">Forgot your password? Ask an admin to set a new one.</p>
-{% if allow_signup %}<p class="auth-switch">New here? <a href="{{ url_for('auth.signup') }}">Create an account</a></p>{% endif %}
+{% endif %}
+<form method="post" data-busy>
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <label>Email or username
+    <input type="text" name="identifier" value="{{ identifier }}" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="254" required aria-describedby="hint-identifier"{% if not identifier %} autofocus{% endif %}>
+    <span class="field-hint" id="hint-identifier">Use your registered email address or username.</span>
+  </label>
+  {% with name="password", label="Password", autocomplete="current-password", minlength=None, autofocus=identifier, hint=None, error=None %}{% include "partials/password.html" %}{% endwith %}
+  <div class="form-row">
+    <label class="check"><input type="checkbox" name="remember" value="1"> Remember me for 30 days</label>
+    <a href="{{ url_for('auth.forgot_password') }}" class="text-link">Forgot password?</a>
+  </div>
+  <button type="submit" class="block" data-busy-text="Signing in…">Login</button>
+</form>
+{% if allow_signup %}
+<p class="auth-switch">Don't have an account? <a href="{{ url_for('auth.signup') }}">Create Account</a></p>
+{% endif %}
+{% endif %}
 {% endblock %}

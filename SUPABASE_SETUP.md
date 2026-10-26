@@ -14,7 +14,15 @@ have priority over dotenv. Configure:
   private instance/secret_key value if session continuity is intended.
 - HTTPS=0 locally; HTTPS=1 in production. APP_ENV=production (automatic on Vercel) enables
   strong-key validation, secure __Host-session cookies, HSTS and proxy handling defaults.
-- ALLOW_SIGNUP=0 unless public User registration is intended.
+- ALLOW_SIGNUP=1 enables public User registration (the default); no confirmation email is required.
+  Operators may explicitly set ALLOW_SIGNUP=0 to disable public registration.
+- REQUIRE_EMAIL_VERIFICATION=0 (default): signup and login need no email confirmation. Existing
+  unconfirmed accounts can sign in without changing their stored records. Email uniqueness is enforced.
+- PUBLIC_BASE_URL: the site's https origin, used for emailed links (required in production, so
+  links never depend on the request Host header).
+- SMTP_HOST, SMTP_PORT, SMTP_SECURITY (starttls/ssl), SMTP_USERNAME, SMTP_PASSWORD, MAIL_FROM:
+  any transactional SMTP provider. These settings are needed for Forgot Password OTPs, not signup
+  or ordinary login. Vercel allows outbound 587/465.
 - APP_TIMEZONE=Asia/Karachi for timestamp presentation; storage is UTC.
 - TEST_DATABASE_URL: local disposable PostgreSQL with name ending _test, only for opt-in tests.
 
@@ -37,6 +45,14 @@ with a no-write preview by default and --confirm-write required to apply.
 Application startup never applies DDL. Migrations are checksum-versioned, advisory-locked
 and atomic. 001_initial.sql creates a fresh legacy-compatible base. 002 adds current roles,
 session versions, protected Super Admin, JSONB, numeric totals, indexes and role access controls.
+003 is additive: nullable users.email and users.email_verified_at (existing accounts keep NULL and
+sign in by username as before), a partial unique index on lower(email), and new auth_tokens
+(hashed single-use links) and rate_events tables, revoked from anon/authenticated. A separate
+least-privilege runtime login needs DML on auth_tokens and rate_events and USAGE on
+auth_tokens_id_seq.
+004 adds private `password_reset_challenges` for five-minute OTPs without changing existing data.
+Apply it before running the updated authentication code. The runtime role needs DML on this
+table. See MODULE1_AUTH.md for the OTP workflow, reset compatibility and manual checks.
 An existing complete main-branch PostgreSQL schema is adopted by recording 001 as a baseline
 instead of recreating its tables, then applying 002. A partial/incompatible schema or invalid
 JSON fails and rolls back. Existing roles, password hashes, IDs and estimates are retained.

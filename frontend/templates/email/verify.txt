@@ -1,0 +1,8 @@
+Hi {{ user.full_name or user.email }},
+
+Confirm your email address to activate your Excise Fee Estimator account:
+
+{{ link }}
+
+This link works once and expires in {{ hours }} hours.
+If you didn't create this account, you can ignore this email.

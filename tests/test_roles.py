@@ -1,6 +1,6 @@
 """Roles: who can do what. Every check here hits the server directly, not just the buttons."""
 import pytest
-from conftest import uid_of
+from conftest import link_in, register, uid_of
 
 from backend.db import get_db
 from backend.services import users
@@ -17,28 +17,29 @@ def role_of(app, username: str) -> str:
 
 # ------------------------------------------------------------------ registration
 
-def test_signup_creates_a_normal_user_who_is_signed_in(app, make_browser, boss):
+def test_signup_creates_a_normal_user_after_email_confirmation(app, make_browser, boss, outbox):
     b = make_browser()
-    resp = b.post("/signup", {"username": "ali", "full_name": "Ali", "password": "alipass12", "confirm": "alipass12"})
+    resp = b.post("/signup", {"username": "ali", "full_name": "Ali", "email": "ali@example.com",
+                              "password": "Alipass1234",
+                              "confirm": "Alipass1234", "terms": "1"})
     assert resp.status_code == 302
-    assert b.get("/").status_code == 200                          # signed in straight away, no approval
+    assert b.get("/").status_code == 302                          # not signed in until the email is confirmed
+    assert b.get(link_in(outbox[-1], "/verify-email/")).status_code == 302
+    assert b.login("ali@example.com", "Alipass1234").status_code == 302
     me = b.api("GET", "/api/me").get_json()
     assert me["role"] == "user" and me["is_admin"] is False
     b.logout()
-    assert b.login("ali", "alipass12").status_code == 302         # and can sign in again later
+    assert b.login("ali@example.com", "Alipass1234").status_code == 302   # and can sign in again later
 
 
-def test_signup_ignores_any_role_sent_in_the_request(app, make_browser):
-    b = make_browser()
-    b.post("/signup", {"username": "sneaky", "password": "sneaky123", "confirm": "sneaky123",
-                       "role": "superadmin", "is_admin": "on", "is_superadmin": "1"})
+def test_signup_ignores_any_role_sent_in_the_request(app, make_browser, outbox):
+    b = register(make_browser(), outbox, "sneaky@example.com", role="superadmin", is_admin="on", is_superadmin="1")
     assert role_of(app, "sneaky") == "user"
     assert b.get("/admin/users").status_code == 403
 
 
-def test_signup_works_on_an_empty_database_without_creating_an_admin(app, make_browser):
-    b = make_browser()
-    b.post("/signup", {"username": "first", "password": "first1234", "confirm": "first1234"})
+def test_signup_works_on_an_empty_database_without_creating_an_admin(app, make_browser, outbox):
+    b = register(make_browser(), outbox, "first@example.com")
     assert role_of(app, "first") == "user"
     assert b.get("/admin/users").status_code == 403
 
@@ -75,7 +76,7 @@ def test_admin_cannot_open_super_admin_pages(make_user, boss, url):
 
 def test_admin_can_add_normal_users_only(app, make_user, boss):
     adam = make_user("adam", role="admin")
-    assert adam.post("/admin/users/add", {"username": "newbie", "password": "newbie123"}).status_code == 302
+    assert adam.post("/admin/users/add", {"username": "newbie", "password": "Newbie12345"}).status_code == 302
     assert role_of(app, "newbie") == "user"
     resp = adam.post("/admin/users/add", {"username": "newadmin", "password": "newadmin1", "is_admin": "on"})
     assert resp.status_code == 403
@@ -87,10 +88,10 @@ def test_admin_can_manage_normal_users(app, make_user, make_browser, boss):
     adam = make_user("adam", role="admin")
     make_user("ali", login=False)
     aid = uid_of(app, "ali")
-    assert adam.post(f"/admin/users/{aid}/reset", {"password": "brandnew1"}).status_code == 302
-    assert make_browser().login("ali", "brandnew1").status_code == 302
+    assert adam.post(f"/admin/users/{aid}/reset", {"password": "Brandnew1234"}).status_code == 302
+    assert make_browser().login("ali", "Brandnew1234").status_code == 302
     assert adam.post(f"/admin/users/{aid}/disable").status_code == 302
-    assert make_browser().login("ali", "brandnew1").status_code == 401
+    assert make_browser().login("ali", "Brandnew1234").status_code == 401
     assert adam.post(f"/admin/users/{aid}/enable").status_code == 302
 
 
@@ -142,7 +143,7 @@ def test_super_admin_promotes_and_revokes(app, make_user, boss):
 
 
 def test_super_admin_adds_an_admin(app, boss):
-    resp = boss.post("/admin/users/add", {"username": "eve", "password": "evepass12", "is_admin": "on"})
+    resp = boss.post("/admin/users/add", {"username": "eve", "password": "Evesecret123", "is_admin": "on"})
     assert resp.status_code == 302
     assert role_of(app, "eve") == "admin"
 
@@ -152,7 +153,7 @@ def test_no_way_to_grant_super_admin_from_the_website(app, make_user, boss):
     aid = uid_of(app, "ali")
     for action in ("superadmin", "make_superadmin", "promote_superadmin"):
         assert boss.post(f"/admin/users/{aid}/{action}").status_code == 404
-    boss.post("/admin/users/add", {"username": "x2", "password": "longenough", "role": "superadmin"})
+    boss.post("/admin/users/add", {"username": "x2", "password": "Longenough123", "role": "superadmin"})
     assert role_of(app, "x2") == "user"
 
 
@@ -216,13 +217,13 @@ def test_create_superadmin_command_runs_once(app):
 
 
 def test_set_password_command(app, boss, make_browser):
-    result = app.test_cli_runner().invoke(args=["set-password", "boss"], input="resetpass1\nresetpass1\n")
+    result = app.test_cli_runner().invoke(args=["set-password", "boss"], input="Resetsecret123\nResetsecret123\n")
     assert result.exit_code == 0, result.output
     assert boss.get("/").status_code == 302                       # old session signed out
-    assert make_browser().login("boss", "resetpass1").status_code == 302
+    assert make_browser().login("boss", "Resetsecret123").status_code == 302
 
 
 def test_create_user_command(app):
-    result = app.test_cli_runner().invoke(args=["create-user", "eve", "--admin"], input="evepass12\nevepass12\n")
+    result = app.test_cli_runner().invoke(args=["create-user", "eve", "--admin"], input="Evesecret123\nEvesecret123\n")
     assert result.exit_code == 0, result.output
     assert role_of(app, "eve") == "admin"
