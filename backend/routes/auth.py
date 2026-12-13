@@ -6,11 +6,24 @@ normal users. /login and /admin/login are separate endpoints, so url_for() alway
 """
 import time
 
-from flask import Blueprint, abort, current_app, flash, g, redirect, render_template, request, session, url_for
+from flask import (
+    Blueprint,
+    abort,
+    current_app,
+    flash,
+    g,
+    get_flashed_messages,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
 
 from ..db import get_db
 from ..permissions import USER, is_admin
-from ..security import _load_user, client_ip, login_required, safe_next, start_session
+from ..security import _load_user, api_login_required, client_ip, csrf_token, login_required, safe_next, start_session
 from ..services import audit, mail, otp, ratelimit, tokens, users
 
 bp = Blueprint("auth", __name__)
@@ -31,6 +44,24 @@ def _identifier() -> str:
     return (request.form.get("identifier") or request.form.get("username") or "").strip()
 
 
+def _login_page(template: str, status: int = 200, **context):
+    if not request.path.startswith("/api/"):
+        return render_template(template, **context), status
+    return jsonify(
+        csrf=csrf_token(),
+        messages=get_flashed_messages(),
+        allow_signup=current_app.config["ALLOW_SIGNUP"],
+        signed_in=bool(context.get("signed_in")),
+        unverified=context.get("unverified"),
+    ), status
+
+
+def _login_success(target: str):
+    if request.path.startswith("/api/"):
+        return jsonify(destination=target)
+    return redirect(target)
+
+
 def _check_credentials(identifier: str, template: str, **context):
     """Shared sign-in checks. Returns (user, None) on success or (None, response) on failure."""
     cfg = current_app.config
@@ -39,19 +70,19 @@ def _check_credentials(identifier: str, template: str, **context):
     context = {"identifier": identifier, **context}
     if len(identifier) > 254:
         flash("Wrong email/username or password.", "error")
-        return None, (render_template(template, identifier=""), 401)
+        return None, _login_page(template, 401, identifier="")
 
     user = users.get_by_login(identifier)
     account_key = str(user["id"]) if user else identifier.lower()[:254]
     if not (ratelimit.allow("login:ip", ip, cfg["LOGIN_LIMIT_PER_IP"])
             and ratelimit.allow("login:account", account_key, cfg["LOGIN_LIMIT_PER_ACCOUNT"])):
         flash("Too many sign-in attempts. Please try again later.", "error")
-        return None, (render_template(template, **context), 429)
+        return None, _login_page(template, 429, **context)
 
     if users.recent_failures(identifier, ip) >= cfg["MAX_FAILED_ATTEMPTS"]:
         audit.log("login_locked", username=identifier, ip=ip)
         flash(f"Too many wrong attempts. Try again in {cfg['LOCKOUT_SECONDS'] // 60} minutes.", "error")
-        return None, (render_template(template, **context), 429)
+        return None, _login_page(template, 429, **context)
 
     password_ok = users.verify(user, pw)
     if user and user["is_active"] and password_ok:
@@ -63,7 +94,7 @@ def _check_credentials(identifier: str, template: str, **context):
         flash("This account is disabled. Ask the admin to enable it.", "error")
     else:
         flash(context.get("wrong_message", "Wrong email/username or password."), "error")
-    return None, (render_template(template, **context), 401)
+    return None, _login_page(template, 401, **context)
 
 
 def _finish_sign_in(user, remember: bool = False) -> None:
@@ -74,13 +105,14 @@ def _finish_sign_in(user, remember: bool = False) -> None:
     start_session(user, remember=remember)
 
 
+@bp.route("/api/login", methods=["GET", "POST"])
 @bp.route("/login", methods=["GET", "POST"])
 def login():
     signed_in = _load_user()
     if signed_in is not None:
         if signed_in["role"] == USER:
-            return redirect(safe_next(request.args.get("next")))
-        return render_template("auth/login.html", signed_in=signed_in, identifier="")
+            return _login_success(safe_next(request.args.get("next")))
+        return _login_page("auth/login.html", signed_in=signed_in, identifier="")
 
     identifier = ""
     if request.method == "POST":
@@ -92,24 +124,25 @@ def login():
             users.record_failure(identifier, client_ip())
             audit.log("login_failed", username=identifier, detail="wrong sign-in portal", ip=client_ip())
             flash("Wrong email/username or password.", "error")
-            return render_template("auth/login.html", identifier=identifier), 401
+            return _login_page("auth/login.html", 401, identifier=identifier)
         if users.needs_verification(user) and current_app.config["REQUIRE_EMAIL_VERIFICATION"]:
             # The password was right, so saying why is safe and saves a support call
             flash("Confirm your email address before signing in. We can send a new link.", "error")
-            return render_template("auth/login.html", identifier=identifier, unverified=user["email"]), 403
+            return _login_page("auth/login.html", 403, identifier=identifier, unverified=user["email"])
         _finish_sign_in(user, remember=request.form.get("remember") == "1")
-        return redirect(safe_next(request.args.get("next")))
+        return _login_success(safe_next(request.args.get("next")))
 
-    return render_template("auth/login.html", identifier=identifier)
+    return _login_page("auth/login.html", identifier=identifier)
 
 
+@bp.route("/api/admin/login", methods=["GET", "POST"])
 @bp.route("/admin/login", methods=["GET", "POST"])
 def admin_login():
     signed_in = _load_user()
     if signed_in is not None:
         if is_admin(signed_in):
-            return redirect(safe_next(request.args.get("next") or url_for("admin.user_list")))
-        return render_template("auth/admin_login.html", signed_in=signed_in, identifier="")
+            return _login_success(safe_next(request.args.get("next") or url_for("admin.user_list")))
+        return _login_page("auth/admin_login.html", signed_in=signed_in, identifier="")
 
     identifier = ""
     if request.method == "POST":
@@ -123,11 +156,11 @@ def admin_login():
             users.record_failure(identifier, client_ip())
             audit.log("login_failed", username=identifier, detail="admin sign-in by non-admin", ip=client_ip())
             flash("Wrong admin username or password.", "error")
-            return render_template("auth/admin_login.html", identifier=identifier), 401
+            return _login_page("auth/admin_login.html", 401, identifier=identifier)
         _finish_sign_in(user)
-        return redirect(safe_next(request.args.get("next") or url_for("admin.user_list")))
+        return _login_success(safe_next(request.args.get("next") or url_for("admin.user_list")))
 
-    return render_template("auth/admin_login.html", identifier=identifier)
+    return _login_page("auth/admin_login.html", identifier=identifier)
 
 
 def _send_verification(user) -> str | None:
@@ -402,17 +435,35 @@ def logout():
 @login_required
 def account():
     if request.method == "POST":
-        if not users.verify(g.user, request.form.get("current", "")):
-            flash("Your current password is wrong.", "error")
+        problem = _change_password()
+        if problem:
+            flash(problem, "error")
         else:
-            pw = request.form.get("password", "")
-            problem = users.strong_password_problem(pw, request.form.get("confirm", ""), g.user["email"] or "")
-            if problem:
-                flash(problem, "error")
-            else:
-                # Signs out the account's other sessions; this browser stays signed in
-                session["ver"] = users.set_password(g.user["id"], pw)
-                audit.log("password_changed", g.user, ip=client_ip())
-                flash("Password changed. Any other devices have been signed out.", "ok")
-                return redirect(url_for("auth.account"))
+            flash(ACCOUNT_UPDATED, "ok")
+            return redirect(url_for("auth.account"))
     return render_template("auth/account.html")
+
+
+ACCOUNT_UPDATED = "Password changed. Any other devices have been signed out."
+
+
+def _change_password():
+    if not users.verify(g.user, request.form.get("current", "")):
+        return "Your current password is wrong."
+    password = request.form.get("password", "")
+    problem = users.strong_password_problem(password, request.form.get("confirm", ""), g.user["email"] or "")
+    if problem:
+        return problem
+    # Signs out the account's other sessions; this browser stays signed in.
+    session["ver"] = users.set_password(g.user["id"], password)
+    audit.log("password_changed", g.user, ip=client_ip())
+    return None
+
+
+@bp.post("/api/account/password")
+@api_login_required
+def change_password():
+    problem = _change_password()
+    if problem:
+        return jsonify(error=problem), 400
+    return jsonify(message=ACCOUNT_UPDATED)

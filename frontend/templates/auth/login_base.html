@@ -1,0 +1,30 @@
+﻿{% extends "base.html" %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/login.css', v='approved-portals-20261125') }}">{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/auth.js') }}" defer></script>{% endblock %}
+{% block body %}
+<div class="login-shell{% block shell_variant %}{% endblock %}">
+ {% include "auth/_login_artwork.html" %}
+ <div class="login-container">
+  <aside class="login-story">
+   <a class="brand" href="{{ url_for('auth.login') }}">{% include "auth/_login_brand.html" %}</a>
+   <div class="login-pitch">{% block pitch %}
+    {% from "auth/_login_icon.html" import icon %}<p class="login-badge">{{ icon("shield") }} SMART VEHICLE FEE ESTIMATION</p>
+    <h2>Vehicle fee<br> estimates,<br> <span class="hero-accent">made simple.</span></h2>
+    <p>Estimate registration, transfer, and taxation charges in seconds &mdash; all in one secure place.</p>
+   {% endblock %}</div>
+   {% block preview %}{% set admin_preview = false %}{% include "auth/_login_preview.html" %}{% endblock %}
+   {% block bottom_features %}{% from "auth/_login_icon.html" import icon %}<ul class="vehicle-highlights">{% for symbol,text in [('lightning','Fast & transparent estimates'),('layers','Save and revisit calculations'),('shield','Secure account access')] %}<li><span>{{ icon(symbol,22) }}</span><strong>{{ text }}</strong></li>{% endfor %}</ul>{% endblock %}
+   <p class="login-disclaimer">{% block disclaimer %}Estimates only. Final government charges may vary.{% endblock %}</p>
+  </aside>
+  <main class="login-main">
+   <nav class="login-navigation" aria-label="Switch login portal">{% block corner %}{% endblock %}</nav>
+   <section class="login-card" aria-labelledby="auth-title">
+    <header>{% block eyebrow %}{% endblock %}<h1 id="auth-title">{% block heading %}Welcome back{% endblock %}</h1>{% block intro %}{% endblock %}</header>
+    {% include "partials/flash.html" %}
+    {% block content %}{% endblock %}
+    {% block secondary_navigation %}{% endblock %}
+   </section>
+  </main>
+ </div>
+</div>
+{% endblock %}

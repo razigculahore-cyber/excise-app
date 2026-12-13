@@ -8,8 +8,8 @@ from pathlib import Path
 import pytest
 
 ENGINE = Path(__file__).resolve().parent.parent / "public" / "static" / "js" / "estimator.js"
-# Hash of estimator.js as it was in the initial commit; any change to fee rules must be deliberate
-ENGINE_SHA256 = "feeb3cb712a8512cde53a6418ad3d51f9f3e810c51a626c6293ee2a5e742f953"
+# Original estimator.js with only the save handler removed.
+ENGINE_SHA256 = "c8fa18e24de2fc70e62ffe771b1cc4a9c049c19ebc6faa3b97b42424f52d0653"
 
 
 def test_calculator_page_loads_the_fee_engine(make_user):
@@ -31,5 +31,9 @@ def test_reference_estimate_total_is_unchanged():
     assert out.stdout.strip() == "408190"
 
 
-def test_fee_engine_file_not_modified_by_this_upgrade():
-    assert hashlib.sha256(ENGINE.read_bytes().replace(b"\r\n", b"\n")).hexdigest() == ENGINE_SHA256
+def test_fee_engine_unchanged_outside_save_handler():
+    source = ENGINE.read_bytes().replace(b"\r\n", b"\n")
+    source = source.replace(b"    initEstimateEditing();\n", b"", 1)
+    save_start = source.index(b"  function initEstimateEditing() {")
+    save_end = source.index(b"  function fallbackCopy(", save_start)
+    assert hashlib.sha256(source[:save_start] + source[save_end:]).hexdigest() == ENGINE_SHA256

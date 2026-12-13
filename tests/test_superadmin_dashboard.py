@@ -69,9 +69,12 @@ def test_activity_filter_by_user_and_sign_ins(app, make_user, boss):
 def test_nobody_else_sees_other_users_estimates(make_user, boss):
     ali = make_user("ali")
     est_id = save(ali, "Private")
-    for intruder in (make_user("zara"), make_user("adam", role="admin")):
+    zara, adam = make_user("zara"), make_user("adam", role="admin")
+    assert zara.get(f"/admin/estimates/{est_id}").status_code == 403
+    assert adam.get(f"/admin/estimates/{est_id}").status_code == 200    # admins review read-only
+    for intruder in (zara, adam):
+        # nobody else can reopen it as their own, delete it, or find it among their own estimates
         assert intruder.get(f"/?estimate={est_id}").status_code == 404
-        assert intruder.get(f"/admin/estimates/{est_id}").status_code == 403
         assert intruder.api("DELETE", f"/api/estimates/{est_id}").status_code == 404
         assert "Private" not in intruder.get("/estimates").get_data(as_text=True)
         assert intruder.api("GET", "/api/estimates").get_json()["estimates"] == []
@@ -80,6 +83,6 @@ def test_nobody_else_sees_other_users_estimates(make_user, boss):
 def test_nav_shows_only_allowed_links(make_user, boss):
     assert "All estimates" in boss.get("/").get_data(as_text=True)
     admin_page = make_user("adam", role="admin").get("/").get_data(as_text=True)
-    assert "Users" in admin_page and "All estimates" not in admin_page and "Activity" not in admin_page
+    assert "Users" in admin_page and "All estimates" in admin_page and "Activity" not in admin_page
     user_page = make_user("ali").get("/").get_data(as_text=True)
     assert ">Users<" not in user_page and ">User<" in user_page        # role label renamed from Staff

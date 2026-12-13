@@ -16,7 +16,7 @@ def calculator():
         preload = estimates.get_for(g.user["id"], estimate_id)
         if preload is None:
             abort(404)
-    return render_template("app/calculator.html", preload=preload)
+    return render_template("app/calculator.html", preload=preload, editing=request.args.get("edit") == "1")
 
 
 @bp.route("/favicon.ico")

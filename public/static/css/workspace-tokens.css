@@ -1,0 +1,34 @@
+:where(.ee, .workspace-shell) {
+  --ee-deep: #003d32;
+  --ee-forest: #075443;
+  --ee-primary: #086b4d;
+  --ee-accent: #16a66a;
+  --ee-mint: #ddf5e8;
+  --ee-ivory: #f8f9f5;
+  --ee-white: #fff;
+  --ee-text: #142b27;
+  --ee-muted: #4d655e;
+  --ee-line: #d3dfd8;
+  --ee-control-line: #73877e;
+  --ee-error: #982629;
+  --ee-error-bg: #fceaea;
+  --ee-warning: #714b00;
+  --ee-warning-bg: #fff2d3;
+  --ee-space-1: .25rem;
+  --ee-space-2: .5rem;
+  --ee-space-3: .75rem;
+  --ee-space-4: 1rem;
+  --ee-space-5: 1.5rem;
+  --ee-space-6: 2rem;
+  --ee-space-7: 2.5rem;
+  --ee-space-8: 3rem;
+  --ee-space-9: 4rem;
+  --ee-radius-control: .5rem;
+  --ee-radius-panel: .75rem;
+  --ee-shadow: 0 2px 4px #003d320a, 0 8px 24px #003d320d;
+  --ee-font: Inter, "Public Sans", "Segoe UI", system-ui, sans-serif;
+  --ee-type-small: .875rem;
+  --ee-type-title: clamp(1.75rem, 4vw, 2.5rem);
+  --ee-content-max: 72rem;
+  --ee-gutter: clamp(var(--ee-space-4), 4vw, var(--ee-space-8));
+}

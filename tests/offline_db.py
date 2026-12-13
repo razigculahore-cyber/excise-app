@@ -1,4 +1,4 @@
-﻿"""Offline-only DB-API double for Flask behavior tests, never selected by production code.
+"""Offline-only DB-API double for Flask behavior tests, never selected by production code.
 
 This validates application behavior; it cannot validate PostgreSQL SQL or concurrency.
 """
@@ -53,6 +53,7 @@ class Cursor:
     def __init__(self, cursor):
         self.cursor = cursor
         self.rowcount = cursor.rowcount
+        self.lastrowid = cursor.lastrowid
 
     def _row(self, row):
         if row is None:

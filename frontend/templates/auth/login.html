@@ -1,12 +1,20 @@
-{% extends "auth/base.html" %}
+﻿{% extends "auth/login_base.html" %}
+{% block shell_variant %} login-shell--user{% endblock %}
 {% block title %}User Login{% endblock %}
 {% block corner %}
-<a href="{{ url_for('auth.admin_login') }}" class="auth-corner-btn">
+<a href="{{ url_for('auth.admin_login') }}" class="auth-corner-btn" title="Go to Admin Page">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+  <span>Admin Page</span>
+</a>
+{% endblock %}
+{% block secondary_navigation %}
+<a href="{{ url_for('auth.admin_login') }}" class="login-secondary">
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
   <span>Admin Login</span>
 </a>
 {% endblock %}
-{% block intro %}<p class="intro">Welcome back. Sign in to calculate and save vehicle fee estimates.</p>{% endblock %}
+{% block eyebrow %}<p class="login-eyebrow"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2z"/></svg> YOUR ACCOUNT</p>{% endblock %}
+{% block intro %}<p class="intro">Sign in to continue to your account.</p>{% endblock %}
 {% block content %}
 {% if signed_in %}
   {% set portal = 'user' %}{% include "auth/_session_notice.html" %}
@@ -16,21 +24,22 @@
   <input type="hidden" name="csrf" value="{{ csrf_token() }}">
   <input type="hidden" name="email" value="{{ unverified }}">
   <span>Didn't get the confirmation email?</span>
-  <button type="submit" class="small ghost" data-busy-text="Sending…">Resend email</button>
+  <button type="submit" class="small ghost" data-busy-text="Sending...">Resend email</button>
 </form>
 {% endif %}
 <form method="post" data-busy>
   <input type="hidden" name="csrf" value="{{ csrf_token() }}">
   <label>Email or username
-    <input type="text" name="identifier" value="{{ identifier }}" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="254" required aria-describedby="hint-identifier"{% if not identifier %} autofocus{% endif %}>
-    <span class="field-hint" id="hint-identifier">Use your registered email address or username.</span>
+    <span class="login-input-wrap">{% from "auth/_login_icon.html" import icon %}<span class="input-leading">{{ icon('mail',20) }}</span>
+    <input type="text" name="identifier" value="{{ identifier }}" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="254" required{% if not identifier %} autofocus{% endif %}></span>
+
   </label>
-  {% with name="password", label="Password", autocomplete="current-password", minlength=None, autofocus=identifier, hint=None, error=None %}{% include "partials/password.html" %}{% endwith %}
+  {% with name="password", label="Password", autocomplete="current-password", minlength=None, autofocus=identifier, hint=None, error=None %}{% include "auth/_login_password.html" %}{% endwith %}
   <div class="form-row">
     <label class="check"><input type="checkbox" name="remember" value="1"> Remember me for 30 days</label>
     <a href="{{ url_for('auth.forgot_password') }}" class="text-link">Forgot password?</a>
   </div>
-  <button type="submit" class="block" data-busy-text="Signing in…">Login</button>
+  <button type="submit" class="block" data-busy-text="Signing in...">Login</button>
 </form>
 {% if allow_signup %}
 <p class="auth-switch">Don't have an account? <a href="{{ url_for('auth.signup') }}">Create Account</a></p>

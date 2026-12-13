@@ -51,8 +51,9 @@ def create_app(overrides: dict | None = None, instance_dir: str | None = None) -
     def inject_user():
         return {"user": g.get("user"), "allow_signup": app.config["ALLOW_SIGNUP"]}
 
+    from .office import routes as office_routes
     from .routes import admin, api, auth, main
-    for module in (auth, main, admin, api):
+    for module in (auth, main, admin, api, office_routes):
         app.register_blueprint(module.bp)
 
     from .migrations import register_commands

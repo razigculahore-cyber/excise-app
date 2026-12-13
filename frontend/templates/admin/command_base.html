@@ -1,0 +1,26 @@
+{% extends "app/base.html" %}
+{% block styles %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin-command.css') }}">{% endblock %}
+{% block scripts %}{{ super() }}<script src="{{ url_for('static', filename='js/admin-command.js') }}" defer></script>{% endblock %}
+{% block page_class %}admin-command{% endblock %}
+{% macro icon(name) %}<svg class="command-icon" aria-hidden="true"><use href="{{ url_for('static', filename='img/admin-command-icons.svg') }}#{{ name }}"></use></svg>{% endmacro %}
+{% macro badge(role, role_labels) %}<span class="pill{{ ' warn' if role == 'superadmin' else ('' if role == 'admin' else ' neutral') }}">{{ role_labels[role] }}</span>{% endmacro %}
+{% macro initials(account) -%}
+  {% set words = (account.full_name or account.username).split() -%}
+  {% if words|length > 1 -%}
+    {{ (words[0][0] ~ words[-1][0])|upper }}
+  {%- else -%}
+    {{ (words[0] if words else account.username)[:2]|upper }}
+  {%- endif %}
+{%- endmacro %}
+{% block content %}
+  {% block command %}{% endblock %}
+  <dialog class="command-dialog" aria-labelledby="command-dialog-title">
+    <div class="command-dialog-icon">{{ icon('shield') }}</div>
+    <h2 id="command-dialog-title">Confirm account change</h2>
+    <p></p>
+    <form method="dialog">
+      <button type="submit" value="cancel" class="ghost" autofocus>Cancel</button>
+      <button type="submit" value="confirm" class="danger">Confirm</button>
+    </form>
+  </dialog>
+{% endblock %}

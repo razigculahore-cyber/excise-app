@@ -1,56 +1,113 @@
-{% extends "app/base.html" %}
+{% extends "admin/command_base.html" %}
 {% block title %}Users{% endblock %}
-{% macro role_pill(role) %}<span class="pill{{ ' warn' if role == 'superadmin' else ('' if role == 'admin' else ' neutral') }}">{{ role_labels[role] }}</span>{% endmacro %}
-{% block content %}
+{% block command %}
 {% set boss = is_superadmin(user) %}
 {% set active = users|selectattr('is_active')|list|length %}
 {% set admins = users|rejectattr('role', 'equalto', 'user')|list|length %}
-<div class="page-head">
-  <div>
-    <p class="eyebrow">{{ role_labels[user.role] }}</p>
-    <h1>Users</h1>
-    <p class="sub">Give each person their own login. Disabled users are signed out immediately.{% if not boss %} You can manage normal users; admin accounts are managed by the Super Admin.{% endif %}</p>
+{% set estimate_total = users|sum(attribute='estimate_count') %}
+<header class="command-hero">
+  <p class="command-eyebrow">Administration command center</p>
+  <h1>Administration Overview</h1>
+  <p>Manage account access and review saved estimates from one workspace.</p>
+  <p class="command-operator">{{ icon('shield') }} {{ user.full_name or user.username }} <span>{{ role_labels[user.role] }}</span></p>
+  <div class="command-hero-actions">
+    <a class="command-button" href="#command-add">{{ icon('plus') }} Add user</a>
+    <a class="command-button" href="#command-directory">{{ icon('users') }} Manage users</a>
   </div>
-</div>
+</header>
 
-<dl class="stats">
-  <div class="stat"><dt>Accounts</dt><dd>{{ users|length }}</dd></div>
-  <div class="stat"><dt>Active</dt><dd>{{ active }}</dd></div>
-  <div class="stat"><dt>Admins</dt><dd>{{ admins }}</dd></div>
-</dl>
-
-<section class="panel">
-  <h2>Add a user</h2>
-  <form method="post" action="{{ url_for('admin.add_user') }}" class="addform">
-    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
-    <label>Full name <input type="text" name="full_name" autocomplete="off"></label>
-    <label>Username <input type="text" name="username" required maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
-    <label>Password <input type="password" name="password" minlength="{{ min_len }}" required autocomplete="new-password"></label>
-    {% if can(user, 'add_admin') %}<label class="check"><input type="checkbox" name="is_admin"> Make admin</label>{% endif %}
-    <button type="submit">Add user</button>
-  </form>
+<section class="command-kpis" aria-label="Administration totals">
+  {% for key, label, value, description, symbol in [
+    ('all','Total users',users|length,'Accounts in the directory','users'),
+    ('active','Active users',active,'Accounts marked active','shield'),
+    ('admin','Administrators',admins,'Admins and the Super Admin','role'),
+    ('estimate','Saved estimates',estimate_total,'Estimates across all accounts','records')
+  ] %}
+  <article class="command-kpi command-{{ key }}">
+    <span class="command-well">{{ icon(symbol) }}</span>
+    <h2>{{ label }}</h2><strong>{{ value }}</strong><p>{{ description }}</p>
+  </article>
+  {% endfor %}
 </section>
 
-<section class="panel">
-  <h2>{{ users|length }} account{{ '' if users|length == 1 else 's' }}</h2>
-  <div class="tablewrap">
-    <table class="data">
-      <thead><tr><th>User</th><th>Role</th><th>Status</th>{% if boss %}<th class="num">Estimates</th><th>Last sign-in</th>{% endif %}<th>Actions</th></tr></thead>
+<div class="command-overview">
+  <section class="command-surface command-distribution" aria-labelledby="command-distribution-title">
+    <h2 id="command-distribution-title">{{ icon('chart') }} Account status</h2>
+    <p>Current account access flags across the directory.</p>
+    {% for label, value in [('Active', active), ('Disabled', users|length - active)] %}
+    <div class="command-meter">
+      <label for="command-meter-{{ loop.index }}">{{ label }}</label>
+      <meter id="command-meter-{{ loop.index }}" min="0" max="{{ [users|length,1]|max }}" value="{{ value }}"></meter>
+      <strong>{{ value }}</strong>
+    </div>
+    {% endfor %}
+  <section class="command-registration" data-command-registrations hidden aria-labelledby="command-registrations-title">
+  <h2 id="command-registrations-title">{{ icon('chart') }} Registration activity</h2>
+  <p>Most recent months with registrations among current accounts.</p>
+  <div class="command-months"></div>
+</section>
+  </section>
+  <section class="command-surface command-links" aria-labelledby="command-links-title">
+    <h2 id="command-links-title">Quick actions</h2>
+    {% for route, label, description, symbol in [
+      ('admin.all_estimates','All estimates','Review estimates across accounts','records'),
+      ('admin.estimator','Estimator & invoices','Open the admin estimator','invoice'),
+      ('admin.activity','Activity history','Review sign-ins and account changes','activity')
+    ] if route != 'admin.activity' or can(user,'view_activity') %}
+    <a href="{{ url_for(route) }}"><span class="command-well">{{ icon(symbol) }}</span><span><strong>{{ label }}</strong><small>{{ description }}</small></span>{{ icon('arrow') }}</a>
+    {% endfor %}
+  </section>
+</div>
+
+
+
+<section class="command-surface" id="command-directory" aria-labelledby="command-directory-title" data-command-directory>
+  <div class="command-section-heading">
+    <div><h2 id="command-directory-title">{{ icon('users') }} User management</h2><p>{{ 'Manage user and administrator accounts.' if boss else 'Manage regular user accounts.' }}</p></div>
+    <a class="btn ghost" href="#command-add">Add user</a>
+  </div>
+  <div class="command-filter" hidden>
+    <label>Search users <input type="search" data-command-search placeholder="Name or username"></label>
+    <label>Role <select data-command-role><option value="">All roles</option>{% for role, label in role_labels.items() %}<option value="{{ role }}">{{ label }}</option>{% endfor %}</select></label>
+    <label>Status <select data-command-status><option value="">All statuses</option><option value="active">Active</option><option value="disabled">Disabled</option></select></label>
+    <button type="button" class="ghost" data-command-clear>Clear filters</button>
+  </div>
+  <p class="command-count" role="status">{{ users|length }} account{{ '' if users|length == 1 else 's' }}</p>
+  <div class="command-table">
+    <table class="data" aria-label="User accounts">
+      <thead><tr><th scope="col">User</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Registered</th>{% if boss %}<th scope="col" class="num">Estimates</th><th scope="col">Last sign-in</th>{% endif %}<th scope="col">Actions</th></tr></thead>
       <tbody>
       {% for u in users %}
-        <tr>
-          <td>
+        <tr data-command-row data-role="{{ u.role }}" data-status="{{ 'active' if u.is_active else 'disabled' }}" data-name="{{ u.username }} {{ u.full_name or '' }}">
+          <td data-label="User"><div class="command-person"><span class="command-avatar" aria-hidden="true">{{ initials(u) }}</span><div>
             {% if can(user, 'view_user_profile') %}<a href="{{ url_for('admin.user_detail', uid=u.id) }}"><strong>{{ u.username }}</strong></a>{% else %}<strong>{{ u.username }}</strong>{% endif %}
             {% if u.full_name %}<span class="sub">{{ u.full_name }}</span>{% endif %}
-          </td>
-          <td>{{ role_pill(u.role) }}</td>
-          <td>{% if u.is_active %}<span class="pill">Active</span>{% else %}<span class="pill off">Disabled</span>{% endif %}</td>
-          {% if boss %}<td class="num">{{ u.estimate_count }}</td><td class="when">{{ u.last_login or 'Never' }}</td>{% endif %}
-          <td>{% include "admin/_actions.html" %}</td>
+          </div></div></td>
+          <td data-label="Role">{{ badge(u.role, role_labels) }}</td>
+          <td data-label="Status"><span class="pill{{ '' if u.is_active else ' off' }}">{{ 'Active' if u.is_active else 'Disabled' }}</span></td>
+          <td data-label="Registered" class="when" data-command-registered>{{ (u.created_at or '')[:10] or '—' }}</td>
+          {% if boss %}<td data-label="Estimates" class="num">{{ u.estimate_count }}</td><td data-label="Last sign-in" class="when">{{ u.last_login or 'Never' }}</td>{% endif %}
+          <td data-label="Actions">{% include "admin/_actions.html" %}</td>
         </tr>
       {% endfor %}
       </tbody>
     </table>
   </div>
+  <div class="command-empty" data-command-empty{% if users %} hidden{% endif %}>{{ icon('search') }}<strong>{{ 'No matching accounts' if users else 'No accounts' }}</strong><p>{{ 'Try a different search or clear your filters.' if users else 'Added users will appear here.' }}</p></div>
+  <nav class="command-pages" aria-label="User directory pages" hidden>
+    <button type="button" class="ghost" data-command-prev>Previous</button><span></span><button type="button" class="ghost" data-command-next>Next</button>
+  </nav>
+</section>
+
+<section class="command-surface" id="command-add" aria-labelledby="command-add-title">
+  <h2 id="command-add-title">{{ icon('plus') }} Add a user</h2>
+  <form method="post" action="{{ url_for('admin.add_user') }}" class="addform" data-busy>
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <label>Full name <input type="text" name="full_name" autocomplete="off"></label>
+    <label>Username <input type="text" name="username" required maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+    <label>Password <input type="password" name="password" minlength="{{ min_len }}" required autocomplete="new-password"></label>
+    {% if can(user, 'add_admin') %}<label class="check"><input type="checkbox" name="is_admin"> Make admin</label>{% endif %}
+    <button type="submit" data-busy-text="Adding…">Add user</button>
+  </form>
 </section>
 {% endblock %}

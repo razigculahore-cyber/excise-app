@@ -1,4 +1,4 @@
-"""Admin console: manage user accounts; the Super Admin also sees activity and everyone's estimates.
+"""Admin console: manage user accounts and review everyone's estimates; the Super Admin also sees activity.
 
 Every action is checked with permissions.can() here on the server; the templates only use it to
 decide which buttons to show.
@@ -12,6 +12,26 @@ from ..services import audit, estimates, users
 bp = Blueprint("admin", __name__, url_prefix="/admin")
 
 ACTIONS = ("disable", "enable", "delete", "reset", "promote", "revoke")
+
+
+@bp.route("/estimator")
+@admin_required
+def estimator():
+    """Admin estimator + service invoice. ?estimate=ID preloads a user's saved estimate for review.
+
+    Changes made here stay in the admin's browser; the user's saved estimate is never modified.
+    """
+    loaded = None
+    estimate_id = request.args.get("estimate", type=int)
+    if estimate_id is not None:
+        if not can(g.user, "view_all_estimates"):
+            abort(403)
+        est = estimates.get_any(estimate_id)
+        if est is None:
+            abort(404)
+        loaded = {"id": est["id"], "title": est["title"], "owner": est["owner"],
+                  "owner_name": est["owner_name"], "inputs": est["inputs"]}
+    return render_template("admin/estimator.html", loaded=loaded)
 
 
 @bp.route("/users")
@@ -99,6 +119,34 @@ def user_action(uid: int, action: str):
     return redirect(url_for("admin.user_list"))
 
 
+# ------------------------------------------------------------------ everyone's estimates (read-only)
+
+@bp.route("/estimates")
+@admin_required
+def all_estimates():
+    if not can(g.user, "view_all_estimates"):
+        abort(403)
+    owner = None
+    uid = request.args.get("user", type=int)
+    if uid is not None:
+        owner = users.get(uid)
+        if owner is None:
+            abort(404)
+    return render_template("admin/estimates.html", estimates=estimates.list_all(user_id=uid),
+                           owner=owner, total=estimates.total_count(), people=users.list_all())
+
+
+@bp.route("/estimates/<int:estimate_id>")
+@admin_required
+def estimate_detail(estimate_id: int):
+    if not can(g.user, "view_all_estimates"):
+        abort(403)
+    est = estimates.get_any(estimate_id)
+    if est is None:
+        abort(404)
+    return render_template("admin/estimate.html", e=est)
+
+
 # ------------------------------------------------------------------ Super Admin only
 
 @bp.route("/users/<int:uid>")
@@ -111,28 +159,6 @@ def user_detail(uid: int):
                            estimates=estimates.list_all(user_id=uid, limit=200),
                            rows=audit.recent(limit=100, user=target), labels=audit.EVENT_LABELS,
                            min_len=current_app.config["MIN_PASSWORD_LENGTH"])
-
-
-@bp.route("/estimates")
-@superadmin_required
-def all_estimates():
-    owner = None
-    uid = request.args.get("user", type=int)
-    if uid is not None:
-        owner = users.get(uid)
-        if owner is None:
-            abort(404)
-    return render_template("admin/estimates.html", estimates=estimates.list_all(user_id=uid),
-                           owner=owner, total=estimates.total_count(), people=users.list_all())
-
-
-@bp.route("/estimates/<int:estimate_id>")
-@superadmin_required
-def estimate_detail(estimate_id: int):
-    est = estimates.get_any(estimate_id)
-    if est is None:
-        abort(404)
-    return render_template("admin/estimate.html", e=est)
 
 
 @bp.route("/activity")

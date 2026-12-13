@@ -1,21 +1,21 @@
-{% extends "app/base.html" %}
+{% extends "admin/command_base.html" %}
 {% block title %}All estimates{% endblock %}
-{% block content %}
-<div class="page-head">
+{% block command %}
+<div class="command-subhero">
   <div>
-    <p class="eyebrow">Super Admin</p>
+    <p class="command-eyebrow">Admin</p>
     <h1>All estimates</h1>
-    <p class="sub">Every saved estimate{% if owner %} by <strong>{{ owner.username }}</strong>{% endif %}, newest first. View only: estimates can be deleted only by the person who saved them.</p>
+    <p class="sub">Every saved estimate{% if owner %} by <strong>{{ owner.username }}</strong>{% endif %}, newest first. Open one in the estimator to adjust it or turn it into a service invoice. The saved copy is never changed and can be deleted only by the person who saved it.</p>
   </div>
 </div>
 
-<dl class="stats">
+<dl class="stats command-stats">
   <div class="stat"><dt>All estimates</dt><dd>{{ total }}</dd></div>
   <div class="stat"><dt>{{ 'Shown' if owner else 'Latest shown' }}</dt><dd>{{ estimates|length }}</dd></div>
   <div class="stat"><dt>Users</dt><dd>{{ people|length }}</dd></div>
 </dl>
 
-<section class="panel">
+<section class="command-surface">
   <form method="get" class="filterbar">
     <label>User
       <select name="user">

@@ -1,0 +1,11 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 124 340">
+ <defs><linearGradient id="tower"><stop stop-color="#14634d"/><stop offset=".5" stop-color="#218366"/><stop offset="1" stop-color="#0e4738"/></linearGradient></defs>
+ <g fill="url(#tower)" stroke="#449f78" stroke-opacity=".36">
+  <path d="M0 340v-27q21-21 38-28h49q25 9 37 29v26z"/>
+  <path d="M31 294q12-36 17-99l4-97h20l6 97q5 63 17 99z"/>
+  <path d="M44 200h36l3 9H41zm3-35h30l2 8H45zm3-52h25l1 7H49zm-4-8 4-9h24l4 9z"/>
+  <path d="M53 97V73h19v24zm-3-25q1-15 7-19V34h9v19q7 6 8 19zm8-38 4-22 4 22z"/>
+ </g>
+ <g fill="#092c23" opacity=".65"><path d="M59 126h5l4 151H54zm-4-44h3v10h-3zm7 0h4v10h-4zM52 338v-16q10-18 20 0v16zm-32 0v-11q8-15 16 0v11zm68 0v-11q8-15 16 0v11z"/></g>
+ <path d="m50 195-9 89m37-89 8 89M56 125l-8 151m21-151 9 151" stroke="#76c99c" stroke-opacity=".28" fill="none"/>
+</svg>

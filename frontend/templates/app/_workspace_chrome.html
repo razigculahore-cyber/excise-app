@@ -1,0 +1,71 @@
+{% set backend_host = request.environ.get('werkzeug.proxy_fix.orig', {}).get('HTTP_HOST', request.host) %}
+{% set frontend_proxy = request.headers.get('X-Forwarded-Host') and request.headers.get('X-Forwarded-Host') != backend_host %}
+{% set main_links = [('/', 'Calculator', 'calculator'), ('/estimates', 'Saved estimates', 'estimates')] %}
+{% if frontend_proxy %}{% set main_links = main_links + [('/accounts', 'Accounts', 'accounts')] %}{% endif %}
+{% set admin_links = [('/admin/users', 'Users', 'users'), ('/admin/estimates', 'All estimates', 'archive'), ('/admin/estimator', 'Estimator & invoices', 'invoice')] if is_admin(user) else [] %}
+{% if is_superadmin(user) %}{% set admin_links = admin_links + [('/admin/activity', 'Activity', 'activity')] %}{% endif %}
+{% set current = namespace(label='Account & password', group='Workspace') %}
+{% for path, label, glyph in main_links + admin_links %}
+  {% if request.path == path or (path != '/' and request.path.startswith(path + '/')) %}
+    {% set current.label = label %}
+    {% if path.startswith('/admin/') %}{% set current.group = 'Administration' %}{% endif %}
+  {% endif %}
+{% endfor %}
+{% macro icon(name) %}<svg class="workspace-icon" aria-hidden="true"><use href="{{ url_for('static', filename='img/workspace-icons.svg') }}#{{ name }}"></use></svg>{% endmacro %}
+{% macro brand() %}
+<a class="workspace-brand" href="{{ url_for('main.calculator') }}" aria-label="Excise Fee Estimator" title="Excise Fee Estimator">
+  <img src="{{ url_for('static', filename='img/logo-mark.svg') }}" width="38" height="38" alt="">
+  <span><strong>Excise Fee Estimator</strong><small>Excise &amp; Taxation</small></span>
+</a>
+{% endmacro %}
+{% macro navigation() %}
+<nav class="workspace-nav" aria-label="Main navigation">
+  {% for group, links in [('Workspace', main_links), ('Administration', admin_links)] if links %}
+  <section>
+    <h2>{{ group }}</h2>
+    <ul>
+      {% for path, label, glyph in links %}
+      <li><a href="{{ path }}" title="{{ label }}" aria-label="{{ label }}"{% if request.path == path %} aria-current="page"{% elif path != '/' and request.path.startswith(path + '/') %} aria-current="location"{% endif %}>{{ icon(glyph) }}<span>{{ label }}</span></a></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+</nav>
+{% endmacro %}
+<a class="workspace-skip" href="#workspace-content">Skip to content</a>
+<aside id="workspace-sidebar" class="workspace-sidebar">
+  <div class="workspace-brand-row">{{ brand() }}</div>
+  {{ navigation() }}
+</aside>
+<header class="workspace-header">
+  <div class="workspace-header-start">
+    <button type="button" class="workspace-control" data-workspace-action="collapse" aria-label="Collapse sidebar" aria-controls="workspace-sidebar" aria-expanded="true">{{ icon('sidebar') }}</button>
+    <button type="button" class="workspace-control" data-workspace-action="open" aria-label="Open navigation" aria-haspopup="dialog" aria-controls="workspace-drawer">{{ icon('menu') }}</button>
+    <nav class="workspace-breadcrumb" aria-label="Breadcrumb"><ol>
+      <li>{{ current.group }}</li><li class="workspace-crumb-divider" aria-hidden="true">{{ icon('chevron') }}</li>
+      <li aria-current="page">{{ current.label }}</li>
+    </ol></nav>
+  </div>
+  {% set display = user.full_name or user.username %}
+  <details class="workspace-profile">
+    <summary aria-label="Account menu">
+      <span class="workspace-avatar" aria-hidden="true">{{ (display.split()|map('first')|join)[:2]|upper }}</span>
+      <span class="workspace-profile-name"><strong>{{ display }}</strong>{{ role_labels[user.role] }}</span>
+      {{ icon('down') }}
+    </summary>
+    <div class="workspace-profile-menu">
+      <a href="{{ url_for('auth.account') }}">{{ icon('profile') }}Account &amp; password</a>
+      {% if frontend_proxy %}<a href="/business">{{ icon('business') }}Business details</a>{% endif %}
+      <form method="post" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <button type="submit">{{ icon('logout') }}Sign out</button>
+      </form>
+    </div>
+  </details>
+</header>
+<dialog id="workspace-drawer" class="workspace-drawer" aria-label="Workspace navigation">
+  <div class="workspace-brand-row">{{ brand() }}
+    <button type="button" class="workspace-control" data-workspace-action="close" aria-label="Close navigation" autofocus>{{ icon('close') }}</button>
+  </div>
+  {{ navigation() }}
+</dialog>

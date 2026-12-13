@@ -1,36 +1,96 @@
-{% extends "auth/base.html" %}
-{% block title %}Create your account{% endblock %}
-{% block corner %}
-<a href="{{ url_for('auth.login') }}" class="auth-corner-btn"><span>Sign in</span></a>
+{% extends "base.html" %}
+{% from "auth/_register_fields.html" import icon, invalid, field_error, password_field with context %}
+{% block title %}Create Account{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/register.css') }}">{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/auth.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/register.js') }}" defer></script>
 {% endblock %}
-{% block intro %}<p class="intro">Create a User account and start estimating. One account per email address.</p>{% endblock %}
-{% macro field_error(name) %}{% if errors[name] %}<span class="field-error" id="err-{{ name }}">{{ errors[name] }}</span>{% endif %}{% endmacro %}
-{% macro invalid(name) %}{% if errors[name] %} aria-invalid="true" aria-describedby="err-{{ name }}"{% endif %}{% endmacro %}
-{% block content %}
-{% if errors %}<p class="form-summary" role="alert">Please fix the {{ errors|length }} highlighted field{{ 's' if errors|length > 1 }} below.</p>{% endif %}
-<form method="post" data-busy data-password-policy>
-  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
-  <label>Username
-    <input type="text" name="username" value="{{ form.username }}" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="40" pattern="[A-Za-z0-9_.\-]+" title="Use letters, numbers, dots, underscores or hyphens." required{{ invalid('username') }}{% if not form.username %} autofocus{% endif %}>
-    {{ field_error('username') }}
-  </label>
-  <label>Full name <span class="field-hint">Optional</span>
-    <input type="text" name="full_name" value="{{ form.full_name }}" autocomplete="name" maxlength="100"{{ invalid('full_name') }}>
-    {{ field_error('full_name') }}
-  </label>
-  <label>Email address
-    <input type="email" name="email" value="{{ form.email }}" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" required{{ invalid('email') }}>
-    {{ field_error('email') }}
-  </label>
-  {% with name="password", label="Password", autocomplete="new-password", minlength=10, autofocus=False,
-          hint="At least 10 characters, with letters and numbers.", error=errors.password %}{% include "partials/password.html" %}{% endwith %}
-  {% with name="confirm", label="Confirm password", autocomplete="new-password", minlength=10, autofocus=False, hint=None, error=None %}{% include "partials/password.html" %}{% endwith %}
-  <label class="check check--top">
-    <input type="checkbox" name="terms" value="1" required{% if form.terms == '1' %} checked{% endif %}{{ invalid('terms') }}>
-    <span>I accept the <a href="{{ url_for('auth.terms') }}" target="_blank" rel="noopener">Terms of Use</a> and <a href="{{ url_for('auth.privacy') }}" target="_blank" rel="noopener">Privacy Policy</a>.</span>
-  </label>
-  {{ field_error('terms') }}
-  <button type="submit" class="block" data-busy-text="Creating account…">Register</button>
-</form>
-<p class="auth-switch">Already have an account? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+{% block body %}
+{% set minimum = config.MIN_STRONG_PASSWORD_LENGTH %}
+<div class="register-page">
+  <div class="register-layout">
+    <aside class="register-story">
+      <a class="register-brand" href="{{ url_for('auth.login') }}">
+        <span class="register-mark">{{ icon('car') }}</span>
+        <span><strong>Excise Fee Estimator</strong><small>Excise &amp; Taxation</small></span>
+      </a>
+      <p class="register-pill">{{ icon('person-add') }} Create your account</p>
+      <h2>Get started<br> with your<br> <span>account.</span></h2>
+      <p class="register-copy">Create an account to estimate vehicle fees, save calculations, and manage your records securely.</p>
+      <ul class="register-features">
+        {% for glyph, title, text in [
+          ('bolt', 'Estimate vehicle fees instantly', 'Registration, transfer and taxation.'),
+          ('layers', 'Save & manage estimates', 'Revisit and update your calculations anytime.'),
+          ('shield', 'Secure and private', 'Your data is protected and only accessible to you.')
+        ] %}
+        <li><span>{{ icon(glyph) }}</span><div><strong>{{ title }}</strong><small>{{ text }}</small></div></li>
+        {% endfor %}
+      </ul>
+      <div class="register-art" aria-hidden="true">
+        <img class="register-sedan" src="{{ url_for('static', filename='img/auth-sedan.png') }}" width="1000" height="500" alt="">
+      </div>
+    </aside>
+
+    <main class="register-card" aria-labelledby="register-title">
+      <header>
+        <p class="register-pill register-pill--card">{{ icon('person-add') }} New account</p>
+        <h1 id="register-title">Create Account</h1>
+        <p>Fill in the details below to create your account.</p>
+      </header>
+      {% include "partials/flash.html" %}
+      {% if errors %}<p class="register-error" role="alert">Please fix the {{ errors|length }} highlighted field{{ 's' if errors|length > 1 }} below.</p>{% endif %}
+      <form method="post" data-busy data-password-policy data-register-form>
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <div class="register-pair">
+          <div class="register-field">
+            <label for="register-full-name">Full name <span>(Optional)</span></label>
+            <div class="register-input">{{ icon('user') }}
+              <input id="register-full-name" type="text" name="full_name" value="{{ form.full_name }}" placeholder="Enter your full name" autocomplete="name" maxlength="100"{{ invalid('full_name') }}>
+            </div>
+            {{ field_error('full_name') }}
+          </div>
+          <div class="register-field">
+            <label for="register-username">Username <span class="register-required" aria-hidden="true">*</span></label>
+            <div class="register-input">{{ icon('user') }}
+              <input id="register-username" type="text" name="username" value="{{ form.username }}" placeholder="Choose a username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="40" pattern="[A-Za-z0-9_.\-]+" title="Use letters, numbers, dots, underscores or hyphens." required{{ invalid('username') }}>
+            </div>
+            {{ field_error('username') }}
+          </div>
+        </div>
+        <div class="register-field">
+          <label for="register-email">Email address <span class="register-required" aria-hidden="true">*</span></label>
+          <div class="register-input">{{ icon('mail') }}
+            <input id="register-email" type="email" name="email" value="{{ form.email }}" placeholder="Enter your email address" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" required{{ invalid('email') }}>
+          </div>
+          {{ field_error('email') }}
+        </div>
+        <div class="register-pair register-pair--passwords">
+          {{ password_field('password', 'Password', 'Create a password', minimum) }}
+          {{ password_field('confirm', 'Confirm password', 'Re-enter your password', minimum) }}
+        </div>
+        <div class="register-policy" id="register-policy">
+          <span class="register-policy-icon">{{ icon('shield') }}</span>
+          <div><strong>Password must contain:</strong>
+            <ul>
+              {% for rule, text in [('length', 'At least ' ~ minimum ~ ' characters'), ('letter', 'A letter (A–Z)'), ('number', 'A number (0–9)')] %}
+              <li data-register-rule="{{ rule }}"><span aria-hidden="true"></span><span>{{ text }}</span><span class="sr-only" data-rule-status>Not met</span></li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+        <div>
+          <div class="register-terms">
+            <input type="checkbox" id="register-terms" name="terms" value="1" required{% if form.terms == '1' %} checked{% endif %}{{ invalid('terms') }}>
+            <label for="register-terms">I accept the <a href="{{ url_for('auth.terms') }}" target="_blank" rel="noopener">Terms of Use</a> and <a href="{{ url_for('auth.privacy') }}" target="_blank" rel="noopener">Privacy Policy</a>. <span class="register-required" aria-hidden="true">*</span></label>
+          </div>
+          {{ field_error('terms') }}
+        </div>
+        <button type="submit" class="register-submit" data-busy-text="Creating account…">Create Account {{ icon('arrow-right') }}</button>
+      </form>
+      <div class="register-divider">OR</div>
+      <a class="register-return" href="{{ url_for('auth.login') }}">{{ icon('arrow-left') }} Back to Sign In</a>
+    </main>
+  </div>
+</div>
 {% endblock %}

@@ -1,20 +1,20 @@
 {% if rows %}
-<div class="tablewrap">
-  <table class="data">
-    <thead><tr><th>When</th><th>User</th><th>Event</th><th>Detail</th><th>IP address</th></tr></thead>
-    <tbody>
+<div data-command-audit>
+  <label class="command-audit-search" hidden>Search displayed activity<input type="search" placeholder="User, event or detail"></label>
+  <p class="command-count" role="status" hidden></p>
+  <ol class="command-timeline">
     {% for r in rows %}
-      <tr>
-        <td class="when">{{ r.at }}</td>
-        <td><strong>{{ r.username or '—' }}</strong></td>
-        <td><span class="pill{{ ' off' if r.event in ('login_failed', 'login_locked', 'user_deleted', 'user_disabled') else (' neutral' if r.event == 'logout' else '') }}">{{ labels.get(r.event, r.event) }}</span></td>
-        <td>{{ r.detail }}</td>
-        <td class="when">{{ r.ip }}</td>
-      </tr>
+    {% set alert = r.event in ('login_failed', 'login_locked', 'user_deleted', 'user_disabled') %}
+    <li data-command-event class="{{ 'command-alert-event' if alert else '' }}">
+      <span class="command-well">{{ icon('shield' if alert else 'activity') }}</span>
+      <div class="command-event-main"><strong>{{ labels.get(r.event, r.event) }}</strong>
+        <p>{{ r.username or '—' }}{% if r.detail %} · {{ r.detail }}{% endif %}</p></div>
+      <div class="command-event-time"><span>{{ r.at }}</span>{% if r.ip %}<small>IP {{ r.ip }}</small>{% endif %}</div>
+    </li>
     {% endfor %}
-    </tbody>
-  </table>
+  </ol>
+  <div class="command-empty" hidden>{{ icon('search') }}<strong>No matching activity</strong></div>
 </div>
 {% else %}
-<div class="empty"><strong>No activity yet</strong></div>
+<div class="command-empty">{{ icon('activity') }}<strong>No activity yet</strong></div>
 {% endif %}

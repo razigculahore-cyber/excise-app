@@ -1,27 +1,37 @@
 {% extends "app/base.html" %}
 {% block title %}Calculator{% endblock %}
 {% block page_class %}calc-page{% endblock %}
+{% block styles %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/calculator.css') }}">{% endblock %}
 {% block content %}
 <div class="page-head">
   <div>
-    <p class="eyebrow">Excise &amp; Taxation · vehicle fees</p>
+    <p class="eyebrow">Excise &amp; Taxation</p>
     <h1>Fee calculator</h1>
-    <p class="sub">Estimate the registration, transfer and tax amounts payable on a vehicle. Totals update as you type.</p>
+    <p class="sub">Estimate vehicle registration, transfer and taxes. The breakdown updates as you enter details.</p>
   </div>
 </div>
 
 {% if preload %}
+{% if editing %}
+<section class="estimate-edit-panel" aria-labelledby="editEstimateHeading">
+  <div><h2 id="editEstimateHeading">Editing estimate #{{ preload.id }}</h2><p id="editEstimateStatus" role="status">All changes saved</p></div>
+  <a href="{{ url_for('main.saved_estimates') }}">Back to saved estimates</a>
+  <label for="editEstimateTitle">Estimate title<input id="editEstimateTitle" value="{{ preload.title }}" maxlength="120"></label>
+</section>
+{% else %}
 <div class="loaded-banner" role="status">
-  <span>Opened saved estimate <strong>{{ preload.title }}</strong> from {{ preload.created_at }}. Changes aren't saved until you click Save.</span>
+  <span>Opened saved estimate <strong>{{ preload.title }}</strong> from {{ preload.created_at }}. Save estimate creates a copy.</span>
   <a href="{{ url_for('main.calculator') }}">Start fresh</a>
 </div>
-<script type="application/json" id="preload">{{ preload.inputs|tojson }}</script>
+{% endif %}
+<script type="application/json" id="preload"{% if editing %} data-edit-id="{{ preload.id }}"{% endif %}>{{ preload.inputs|tojson }}</script>
 {% endif %}
 
 <div class="calc" data-user="{{ user.id }}">
   <form id="form" autocomplete="off">
     <fieldset>
-      <legend>Transaction</legend>
+      <legend class="sr-only">Transaction details</legend>
+      <div class="calc-section-heading" aria-hidden="true"><svg><use href="/static/img/calculator-icons.svg#transaction"></use></svg><span>Transaction details</span></div>
       <div class="seg" role="radiogroup" aria-label="Transaction category">
         <input type="radio" name="txn" id="txn-new" value="new"><label for="txn-new">New registration</label>
         <input type="radio" name="txn" id="txn-nrt" value="nrt"><label for="txn-nrt">New + transfer</label>
@@ -30,7 +40,8 @@
     </fieldset>
 
     <fieldset>
-      <legend>Vehicle</legend>
+      <legend class="sr-only">Vehicle information</legend>
+      <div class="calc-section-heading" aria-hidden="true"><svg><use href="/static/img/calculator-icons.svg#vehicle"></use></svg><span>Vehicle information</span></div>
       <div class="seg" role="radiogroup" aria-label="Vehicle type">
         <input type="radio" name="vehicle" id="v-motorcycle" value="motorcycle"><label for="v-motorcycle">Motor cycle</label>
         <input type="radio" name="vehicle" id="v-car" value="car"><label for="v-car">Motor car</label>
@@ -49,7 +60,6 @@
         <div class="field" id="grpCC">
           <label for="cc">Engine capacity (cc)</label>
           <input type="number" id="cc" min="0" step="1" inputmode="numeric" placeholder="e.g. 1300">
-          <span class="hint"></span>
         </div>
         <div class="field" id="grpKW">
           <label for="kw">Motor rating (kW)</label>
@@ -59,25 +69,24 @@
         <div class="field" id="grpWeight">
           <label for="ladenWeight">Laden weight (kg)</label>
           <input type="number" id="ladenWeight" min="0" step="1" inputmode="numeric" placeholder="e.g. 7500">
-          <span class="hint"></span>
         </div>
       </div>
     </fieldset>
 
     <fieldset>
-      <legend>Value</legend>
+      <legend class="sr-only">Vehicle value</legend>
+      <div class="calc-section-heading" aria-hidden="true"><svg><use href="/static/img/calculator-icons.svg#value"></use></svg><span>Vehicle value</span></div>
       <div class="row">
         <div class="field">
-          <label for="invoiceValue">Invoice value (Rs)</label>
+          <label for="invoiceValue">Invoice value (PKR)</label>
           <input type="number" id="invoiceValue" min="0" step="1" inputmode="numeric">
           <span class="hint" id="invoiceHint"></span>
         </div>
         <div class="field">
-          <label for="advanceTax">Advance tax (Rs)</label>
+          <label for="advanceTax">Advance tax (PKR)</label>
           <input type="number" id="advanceTax" min="0" step="1" inputmode="numeric">
-          <span class="hint"></span>
         </div>
-        <div class="field">
+        <div class="field calc-computed">
           <span class="lbl">Total value used</span>
           <span class="computed" id="totalValueOut">Rs 0</span>
         </div>
@@ -85,7 +94,8 @@
     </fieldset>
 
     <fieldset>
-      <legend>Owner</legend>
+      <legend class="sr-only">Owner information</legend>
+      <div class="calc-section-heading" aria-hidden="true"><svg><use href="/static/img/calculator-icons.svg#owner"></use></svg><span>Owner information</span></div>
       <div class="row">
         <div class="field">
           <span class="lbl">Tax status</span>
@@ -118,7 +128,8 @@
     </fieldset>
 
     <fieldset>
-      <legend>Dates</legend>
+      <legend class="sr-only">Registration and relevant dates</legend>
+      <div class="calc-section-heading" aria-hidden="true"><svg><use href="/static/img/calculator-icons.svg#dates"></use></svg><span>Registration and relevant dates</span></div>
       <div class="row">
         <div class="field">
           <label for="invoiceDate" id="invoiceDateLabel">Invoice date</label>
@@ -132,34 +143,37 @@
     </fieldset>
   </form>
 
-  <aside class="voucher-col" id="breakdown" aria-live="polite">
-    <ul id="warnings" hidden></ul>
+  <aside class="voucher-col" id="breakdown" aria-labelledby="calc-summary-title">
+    <ul id="warnings" role="status" hidden></ul>
     <section class="voucher">
       <div class="v-head">
-        <p class="eyebrow">Fee estimate</p>
+        <div class="calc-summary-heading">
+          <h2 id="calc-summary-title">Fee breakdown</h2>
+          <span class="calc-badge">Estimate only</span>
+        </div>
         <p id="summaryLine">—</p>
+        <div class="total"><span>Estimated total · PKR</span><strong id="total" role="status" aria-atomic="true">Rs 0</strong></div>
       </div>
-      <div class="perf" aria-hidden="true"></div>
       <div class="v-body">
         <dl class="chips" id="chips"></dl>
         <div class="tablewrap">
           <table class="lines">
+            <thead><tr><th scope="col" class="sr">#</th><th scope="col">Fee or tax</th><th scope="col">Amount (PKR)</th></tr></thead>
             <tbody id="lines"></tbody>
           </table>
         </div>
-        <div class="total"><span>Total payable</span><strong id="total">Rs 0</strong></div>
         <div class="actions">
-          <button type="button" id="saveBtn">Save estimate</button>
+          <button type="button" id="saveBtn">{{ 'Save changes' if preload and editing else 'Save estimate' }}</button>
           <button type="button" class="ghost" id="copyBtn">Copy breakdown</button>
           <button type="button" class="ghost" id="printBtn">Print</button>
           <button type="button" class="ghost" id="resetBtn">Reset to example</button>
         </div>
       </div>
     </section>
-    <p class="note">An estimate only, not an official challan. Confirm final amounts with the Excise &amp; Taxation office.</p>
+    <p class="note">Estimate only. Confirm final amounts with the Excise &amp; Taxation office.</p>
   </aside>
 </div>
 
 <div class="mbar"><a href="#breakdown">See breakdown ↓</a><strong id="mobileTotal">Rs 0</strong></div>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/estimator.js') }}"></script>{% endblock %}
+{% block scripts %}{{ super() }}<script src="{{ url_for('static', filename='js/estimator.js') }}"></script>{% endblock %}

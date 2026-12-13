@@ -1,0 +1,18 @@
+﻿{% from "auth/_login_icon.html" import icon as login_icon %}<div class="fee-preview {{ 'admin-preview' if admin_preview else 'vehicle-preview' }}" aria-label="{{ 'Illustrative administration overview' if admin_preview else 'Fictional vehicle fee estimate' }}">
+ <div class="preview-heading"><span class="preview-symbol"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{% if admin_preview %}<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>{% else %}<path d="m5 7 2-4h10l2 4 2 3v8H3v-8zM3 10h18M7 14h1m8 0h1M5 18v3m14-3v3"/>{% endif %}</svg></span><span>{{ 'Administration Activity' if admin_preview else 'Vehicle Fee Estimate' }}<small>{{ 'Secure account management overview' if admin_preview else '(Illustrative Example)' }}</small></span>{% if admin_preview %}<span class="preview-tag">Illustrative Preview</span>{% else %}<span class="preview-tag">Estimate Only {{ login_icon("info") }}</span>{% endif %}</div>
+ {% if admin_preview %}
+ <ul class="activity-preview">
+ {% for title, detail, icon in [('User management', 'Accounts', 'users'), ('Permission controls', 'Access', 'key'), ('Sign-in monitoring', 'Activity', 'chart')] %}
+ <li><span class="activity-mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{% if icon == 'users' %}<circle cx="9" cy="7" r="4"/><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2m1-18a4 4 0 0 1 0 8m5 10v-2a4 4 0 0 0-3-3.87"/>{% elif icon == 'key' %}<circle cx="8" cy="15" r="5"/><path d="m11.5 11.5 9-9L23 5l-3 3-2-2-3 3"/>{% else %}<path d="M4 20V10m8 10V6m8 14V2"/>{% endif %}</svg></span><span class="activity-copy"><strong>{{ title }}</strong></span><span class="activity-detail">{{ detail }}</span><svg class="activity-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></li>
+ {% endfor %}
+ </ul>
+ {% else %}
+ {% from "auth/_login_icon.html" import icon %}
+ <div class="vehicle-stage" aria-hidden="true"><img class="hero-sedan" src="{{ url_for('static',filename='img/auth-sedan.png') }}" alt="" draggable="false"></div>
+ <dl class="preview-breakdown">
+ {% for symbol,label,value in [('car','Vehicle Type','Sedan (1600cc)'),('layers','Registration Fee','PKR 12,000'),('percent','Excise Duty (3%)','PKR 8,400'),('document','Other Charges','PKR 2,600')] %}<div><dt>{{ icon(symbol,17) }}{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}
+ </dl>
+ <div class="preview-total"><span>Estimated Total</span><strong><small>PKR</small> 23,000</strong></div>
+ <span class="sr-only">Decorative design-reference values, not a live calculation or official government quotation.</span>
+ {% endif %}
+</div>

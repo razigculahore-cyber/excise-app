@@ -526,6 +526,34 @@
     $('saveBtn').addEventListener('click', saveEstimate);
 
     render();
+    initEstimateEditing();
+  }
+
+  function initEstimateEditing() {
+    const title = $('editEstimateTitle');
+    if (!title) return;
+    const status = $('editEstimateStatus');
+    let saved = editSnapshot();
+    function showStatus() {
+      status.textContent = editSnapshot() === saved ? 'All changes saved' : 'Unsaved changes';
+    }
+    title.addEventListener('input', showStatus);
+    $('form').addEventListener('input', showStatus);
+    $('form').addEventListener('change', showStatus);
+    $('resetBtn').addEventListener('click', showStatus);
+    $('saveBtn').addEventListener('estimate-saved', (event) => {
+      saved = event.detail;
+      showStatus();
+    });
+    window.addEventListener('beforeunload', (event) => {
+      if (editSnapshot() === saved) return;
+      event.preventDefault();
+      event.returnValue = '';
+    });
+  }
+
+  function editSnapshot() {
+    return JSON.stringify([$('editEstimateTitle').value, render.lastState]);
   }
 
   async function saveEstimate() {
@@ -533,24 +561,37 @@
     const r = render.lastResult;
     if (!r || !r.ok) { ui.toast(r && r.warnings[0] ? r.warnings[0] : 'Complete the form first.', { error: true }); return; }
     const summary = $('summaryLine').textContent;
-    const title = window.prompt('Name this estimate (e.g. customer or vehicle):', summary);
+    const preload = $('preload');
+    const editId = preload?.dataset.editId;
+    const btn = $('saveBtn');
+    if (btn.disabled) return;
+    const titleInput = $('editEstimateTitle');
+    const title = editId ? titleInput.value : window.prompt('Name this estimate (e.g. customer or vehicle):', summary);
     if (title === null) return;
 
-    const btn = $('saveBtn');
+    const inputs = render.lastState;
+    const savedTitle = title.trim() || summary;
+    const label = btn.textContent;
     btn.disabled = true;
+    btn.textContent = 'Saving…';
     try {
-      await ui.api('POST', '/api/estimates', {
-        title: title.trim() || summary,
+      const result = await ui.api(editId ? 'PUT' : 'POST', editId ? '/api/estimates/' + editId : '/api/estimates', {
+        title: savedTitle,
         summary,
         total: r.total,
-        inputs: render.lastState,
+        inputs,
         lines: r.lines.map((l) => ({ label: l.label, amount: l.amount }))
       });
-      ui.toast('Estimate saved.', { link: { href: '/estimates', text: 'View saved' } });
+      if (editId) {
+        if (titleInput.value === title) titleInput.value = result.estimate.title;
+        btn.dispatchEvent(new CustomEvent('estimate-saved', { detail: JSON.stringify([result.estimate.title, inputs]) }));
+      }
+      ui.toast(editId ? 'Estimate updated.' : 'Estimate saved.', { link: { href: '/estimates', text: 'View saved' } });
     } catch (e) {
       ui.toast(e.message, { error: true });
     } finally {
       btn.disabled = false;
+      btn.textContent = label;
     }
   }
 

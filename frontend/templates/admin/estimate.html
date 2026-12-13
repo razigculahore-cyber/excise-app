@@ -1,41 +1,45 @@
-{% extends "app/base.html" %}
+{% extends "admin/command_base.html" %}
 {% block title %}{{ e.title }}{% endblock %}
-{% block content %}
-<div class="page-head">
+{% block command %}
+<div class="command-subhero">
   <div>
-    <p class="eyebrow">Super Admin · saved estimate</p>
+    <p class="command-eyebrow">Admin · saved estimate</p>
     <h1>{{ e.title }}</h1>
-    <p class="sub">Saved by <a href="{{ url_for('admin.user_detail', uid=e.user_id) }}"><strong>{{ e.owner }}</strong></a>{% if e.owner_name %} ({{ e.owner_name }}){% endif %} on {{ e.created_at }}{% if e.summary and e.summary != e.title %} · {{ e.summary }}{% endif %}</p>
+    <p class="sub">Saved by {% if can(user, 'view_user_profile') %}<a href="{{ url_for('admin.user_detail', uid=e.user_id) }}"><strong>{{ e.owner }}</strong></a>{% else %}<strong>{{ e.owner }}</strong>{% endif %}{% if e.owner_name %} ({{ e.owner_name }}){% endif %} on {{ e.created_at }}{% if e.summary and e.summary != e.title %} · {{ e.summary }}{% endif %}</p>
   </div>
-  <a class="btn ghost" href="{{ url_for('admin.all_estimates', user=e.user_id) }}">Their estimates</a>
+  <div class="acts">
+    <a class="btn ghost" href="{{ url_for('admin.all_estimates', user=e.user_id) }}">Their estimates</a>
+    <a class="btn ghost" href="{{ url_for('admin.estimator', estimate=e.id) }}">Edit in estimator</a>
+    <a class="btn" href="{{ url_for('admin.estimator', estimate=e.id, _anchor='invoice') }}">Make invoice</a>
+  </div>
 </div>
 
-<dl class="stats">
+<dl class="stats command-stats">
   <div class="stat"><dt>Total</dt><dd>Rs {{ '{:,.2f}'.format(e.total).rstrip('0').rstrip('.') }}</dd></div>
   <div class="stat"><dt>Lines</dt><dd>{{ e.lines|length }}</dd></div>
 </dl>
 
-<section class="panel">
+<section class="command-surface">
   <h2>Breakdown</h2>
-  <div class="tablewrap">
+  <div class="command-table">
     <table class="data">
       <thead><tr><th>Item</th><th class="num">Amount</th></tr></thead>
       <tbody>
       {% for line in e.lines %}
-        <tr><td>{{ line.label }}</td><td class="num">Rs {{ '{:,.2f}'.format(line.amount).rstrip('0').rstrip('.') }}</td></tr>
+        <tr><td data-label="Item">{{ line.label }}</td><td data-label="Amount" class="num">Rs {{ '{:,.2f}'.format(line.amount).rstrip('0').rstrip('.') }}</td></tr>
       {% endfor %}
       </tbody>
     </table>
   </div>
 </section>
 
-<section class="panel">
+<section class="command-surface">
   <h2>Inputs entered</h2>
-  <div class="tablewrap">
+  <div class="command-table">
     <table class="data">
       <tbody>
       {% for key, value in e.inputs.items() if value %}
-        <tr><td class="when">{{ key }}</td><td>{{ value }}</td></tr>
+        <tr><td data-label="Field" class="when">{{ key }}</td><td data-label="Value">{{ value }}</td></tr>
       {% endfor %}
       </tbody>
     </table>

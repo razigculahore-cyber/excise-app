@@ -100,12 +100,23 @@ def create(user_id: int, data: dict) -> int:
     return row["id"]
 
 
+def update_for(user_id: int, estimate_id: int, data: dict) -> dict | None:
+    db = get_db()
+    row = db.execute(
+        "UPDATE estimates SET title = %s, summary = %s, total = %s, inputs = %s, lines = %s"
+        " WHERE id = %s AND user_id = %s RETURNING *",
+        (data["title"], data["summary"], data["total"], json_value(db, data["inputs"]),
+         json_value(db, data["lines"]), estimate_id, user_id),
+    ).fetchone()
+    return _row_to_dict(row) if row else None
+
+
 def delete_for(user_id: int, estimate_id: int) -> bool:
     cur = get_db().execute("DELETE FROM estimates WHERE id = %s AND user_id = %s", (estimate_id, user_id))
     return cur.rowcount > 0
 
 
-# ------------------------------------------------------------------ Super Admin (read-only, all users)
+# ------------------------------------------------------------------ Admins (read-only, all users)
 
 def _with_owner(row) -> dict:
     d = _row_to_dict(row)
@@ -114,7 +125,7 @@ def _with_owner(row) -> dict:
 
 
 def list_all(user_id: int | None = None, limit: int = 500) -> list[dict]:
-    """Everyone's estimates, newest first, optionally for one user. Only for the Super Admin's pages."""
+    """Everyone's estimates, newest first, optionally for one user. Only for admin pages."""
     sql = ("SELECT e.*, u.username AS owner, u.full_name AS owner_name"
            " FROM estimates e JOIN users u ON u.id = e.user_id")
     params: tuple = ()
@@ -126,7 +137,7 @@ def list_all(user_id: int | None = None, limit: int = 500) -> list[dict]:
 
 
 def get_any(estimate_id: int) -> dict | None:
-    """One estimate of any user, with its owner. Only for the Super Admin's pages."""
+    """One estimate of any user, with its owner. Only for admin pages."""
     row = get_db().execute(
         "SELECT e.*, u.username AS owner, u.full_name AS owner_name"
         " FROM estimates e JOIN users u ON u.id = e.user_id WHERE e.id = %s", (estimate_id,)).fetchone()

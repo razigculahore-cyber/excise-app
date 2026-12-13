@@ -1,53 +1,95 @@
 {% extends "app/base.html" %}
 {% block title %}Saved estimates{% endblock %}
+{% block page_class %}saved-page{% endblock %}
+{% block styles %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/saved-estimates.css') }}">{% endblock %}
+{% block scripts %}{{ super() }}<script src="{{ url_for('static', filename='js/saved-estimates.js') }}" defer></script>{% endblock %}
+{% macro icon(name) %}<svg class="saved-icon" aria-hidden="true"><use href="{{ url_for('static', filename='img/estimates-icons.svg') }}#{{ name }}"></use></svg>{% endmacro %}
+{% macro money(value) %}{{ '{:,.2f}'.format(value).rstrip('0').rstrip('.') }}{% endmacro %}
 {% block content %}
-<div class="page-head">
-  <div>
-    <p class="eyebrow">Your workspace</p>
-    <h1>Saved estimates</h1>
-    <p class="sub">Only you can see these. Open one to load its inputs back into the calculator.</p>
-  </div>
-  <a class="btn" href="{{ url_for('main.calculator') }}">New estimate</a>
-</div>
-
+{% set transactions = {'new': 'New registration', 'nrt': 'New + transfer', 'transfer': 'Transfer of ownership'} %}
+{% set vehicles = {'motorcycle': 'Motor cycle', 'car': 'Motor car', 'commercial': 'Commercial', 'ev': 'Electric vehicle'} %}
+<header class="page-head">
+  <div><h1>Saved estimates</h1><p class="sub">Find, reopen, or print estimates you saved from the calculator.</p></div>
+  <a class="btn saved-primary" href="{{ url_for('main.calculator') }}">{{ icon('plus') }} New estimate</a>
+</header>
 {% if estimates %}
-<dl class="stats">
-  <div class="stat"><dt>Saved</dt><dd>{{ estimates|length }}</dd></div>
-  <div class="stat"><dt>Latest</dt><dd class="mono">{{ estimates[0].created_at[:10] }}</dd></div>
-  <div class="stat"><dt>Largest total</dt><dd>Rs {{ '{:,.0f}'.format(estimates|map(attribute='total')|max) }}</dd></div>
+<dl class="saved-stats">
+  <div class="saved-card">{{ icon('file') }}<div><dt>Saved estimates</dt><dd>{{ estimates|length }}</dd></div></div>
+  <div class="saved-card">{{ icon('date') }}<div><dt>Latest saved</dt><dd>{{ estimates[0].created_at[:10] }}</dd></div></div>
+  <div class="saved-card">{{ icon('value') }}<div><dt>Largest estimate</dt><dd>PKR {{ money(estimates|map(attribute='total')|max) }}</dd></div></div>
 </dl>
-
-<section class="panel">
-  <h2>{{ estimates|length }} estimate{{ '' if estimates|length == 1 else 's' }}</h2>
-  <div class="tablewrap">
-    <table class="data">
-      <thead><tr><th>Estimate</th><th>Saved</th><th class="num">Total</th><th>Actions</th></tr></thead>
-      <tbody>
-      {% for e in estimates %}
-        <tr>
-          <td><strong>{{ e.title }}</strong>{% if e.summary and e.summary != e.title %}<span class="sub">{{ e.summary }}</span>{% endif %}</td>
-          <td class="when">{{ e.created_at }}</td>
-          <td class="num">Rs {{ '{:,.2f}'.format(e.total).rstrip('0').rstrip('.') }}</td>
-          <td>
-            <div class="acts">
-              <a class="btn ghost small" href="{{ url_for('main.calculator', estimate=e.id) }}">Open</a>
-              <form method="post" action="{{ url_for('main.delete_estimate', estimate_id=e.id) }}" data-confirm="Delete “{{ e.title }}”? This cannot be undone.">
-                <input type="hidden" name="csrf" value="{{ csrf_token() }}">
-                <button type="submit" class="danger small">Delete</button>
-              </form>
-            </div>
-          </td>
-        </tr>
-      {% endfor %}
-      </tbody>
-    </table>
-  </div>
-</section>
-{% else %}
-<section class="panel empty">
-  <strong>No saved estimates yet</strong>
-  <p>Work out an estimate in the calculator, then click <em>Save estimate</em> to keep it here.</p>
-  <a class="btn" href="{{ url_for('main.calculator') }}">Open the calculator</a>
-</section>
 {% endif %}
+<section class="saved-card saved-library" aria-labelledby="saved-results-title">
+  <h2 id="saved-results-title">Estimate library</h2>
+  {% if estimates %}
+  <div class="saved-filters" hidden>
+    <label>Search estimates<span class="saved-search">{{ icon('search') }}<input id="saved-query" type="search" placeholder="Search by title, reference or vehicle"></span></label>
+    <label>Transaction type<select id="saved-transaction"><option value="">All transactions</option>{% for key, label in transactions.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>
+    <label>Vehicle type<select id="saved-vehicle"><option value="">All vehicles</option>{% for key, label in vehicles.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>
+    <button type="button" class="ghost" id="saved-clear">Clear filters</button>
+  </div>
+  <div class="saved-state" id="saved-no-matches" role="status" hidden>{{ icon('search') }}<h3>No matching estimates</h3><p>Try another search or clear the filters.</p></div>
+  <table class="saved-table" role="table" aria-label="Saved estimates">
+    <thead role="rowgroup"><tr role="row"><th scope="col">Estimate</th><th scope="col">Vehicle and transaction</th><th scope="col">Saved date</th><th scope="col">Total (PKR)</th><th scope="col">Actions</th></tr></thead>
+    <tbody role="rowgroup">
+    {% for e in estimates %}
+      {% set vehicle_key = e.inputs.get('vehicle', '') %}
+      {% set transaction_key = e.inputs.get('txn', '') %}
+      {% set vehicle_label = vehicles.get(vehicle_key, '') %}
+      {% set transaction_label = transactions.get(transaction_key, '') %}
+      <tr role="row" data-saved-estimate data-reference="#{{ e.id }}" data-title="{{ e.title }}" data-summary="{{ e.summary }}"
+          data-date="{{ e.created_at[:10] }}" data-total="{{ money(e.total) }}"
+          data-transaction="{{ transaction_key }}" data-vehicle="{{ vehicle_key }}" data-lines='{{ e.lines|tojson }}'
+          data-search="#{{ e.id }} {{ e.title }} {{ e.summary }} {{ transaction_label }} {{ vehicle_label }}">
+        <th scope="row"><small>#{{ e.id }}</small><strong>{{ e.title }}</strong></th>
+        <td class="saved-details" role="cell">{% if vehicle_label %}<strong>{{ vehicle_label }}</strong>{% endif %}<span>{{ transaction_label or e.summary or '—' }}</span></td>
+        <td class="saved-date" role="cell"><span class="saved-mobile-label">Saved date</span><time datetime="{{ e.created_at[:10] }}">{{ e.created_at[:10] }}</time></td>
+        <td class="saved-money" role="cell"><span class="saved-mobile-label">Total (PKR)</span>{{ money(e.total) }}</td>
+        <td class="saved-row-controls" role="cell"><div class="saved-actions">
+          <a class="btn ghost" href="{{ url_for('main.calculator', estimate=e.id) }}" title="Reopen in the calculator">{{ icon('open') }} Reopen</a>
+          <a class="btn saved-primary" href="{{ url_for('main.calculator', estimate=e.id, edit=1) }}" title="Edit this estimate">{{ icon('edit') }} Edit</a>
+          <button class="ghost" type="button" title="Print the saved breakdown" data-saved-print hidden>{{ icon('print') }} Print</button>
+          <form method="post" action="{{ url_for('main.delete_estimate', estimate_id=e.id) }}" data-saved-delete>
+            <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+            <button class="danger" type="submit" title="Delete this estimate">{{ icon('delete') }} Delete</button>
+          </form>
+        </div></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <footer class="saved-pagination" hidden>
+    <span role="status" id="saved-count"></span>
+    <nav aria-label="Estimate pages">
+      <button class="ghost" type="button" id="saved-prev">Previous</button>
+      <span id="saved-page-number"></span>
+      <button class="ghost" type="button" id="saved-next">Next</button>
+    </nav>
+  </footer>
+  {% else %}
+  <div class="saved-state">{{ icon('file') }}<h3>No saved estimates yet</h3>
+    <p>Save an estimate from the calculator and it will appear here.</p>
+    <a href="{{ url_for('main.calculator') }}" class="btn ghost">Open calculator</a>
+  </div>
+  {% endif %}
+</section>
+<dialog class="saved-dialog" aria-labelledby="saved-delete-title" aria-describedby="saved-delete-description">
+  <form method="dialog">
+    <h2 id="saved-delete-title">Delete saved estimate?</h2>
+    <p id="saved-delete-description"></p>
+    <div class="saved-actions">
+      <button type="submit" class="ghost" value="cancel" autofocus>Cancel</button>
+      <button type="submit" class="danger" value="delete">Delete estimate</button>
+    </div>
+  </form>
+</dialog>
+<section class="saved-print">
+  <p>Excise Fee Estimator · Estimate only</p><h1 data-print-title></h1><p data-print-meta></p><p data-print-summary></p>
+  <table>
+    <thead><tr><th scope="col">Fee or tax</th><th scope="col">Amount (PKR)</th></tr></thead>
+    <tbody data-print-lines></tbody>
+    <tfoot><tr><th scope="row">Estimated total</th><td data-print-total></td></tr></tfoot>
+  </table>
+  <p>Confirm final amounts with the Excise &amp; Taxation office.</p>
+</section>
 {% endblock %}

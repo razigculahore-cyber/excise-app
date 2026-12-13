@@ -1,14 +1,14 @@
-{% extends "app/base.html" %}
+{% extends "admin/command_base.html" %}
 {% block title %}Activity{% endblock %}
-{% block content %}
-<div class="page-head">
+{% block command %}
+<div class="command-subhero">
   <div>
-    <p class="eyebrow">Super Admin</p>
-    <h1>Activity</h1>
+    <p class="command-eyebrow">Super Admin</p>
+    <h1>Activity history</h1>
     <p class="sub">The latest {{ rows|length }} {{ 'sign-ins' if sign_ins else 'sign-ins and account changes' }}{% if person %} for <strong>{{ person.username }}</strong>{% endif %}, newest first.</p>
   </div>
 </div>
-<section class="panel">
+<section class="command-surface">
   <form method="get" class="filterbar">
     <label>User
       <select name="user">

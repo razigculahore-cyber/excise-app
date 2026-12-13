@@ -1,13 +1,25 @@
 """Roles: who can do what. Every check here hits the server directly, not just the buttons."""
 import pytest
-from conftest import link_in, register, uid_of
+from conftest import ESTIMATE, link_in, register, uid_of
 
 from backend.db import get_db
 from backend.services import users
 
-ADMIN_ONLY_PAGES = ("/admin/users",)
-SUPERADMIN_ONLY_PAGES = ("/admin/activity", "/admin/activity?user=1", "/admin/estimates",
-                         "/admin/estimates?user=1", "/admin/users/1")
+ADMIN_ONLY_PAGES = ("/admin/users", "/admin/estimator", "/admin/estimates", "/admin/estimates?user=1",
+                    "/admin/estimator?estimate=1")
+SUPERADMIN_ONLY_PAGES = ("/admin/activity", "/admin/activity?user=1", "/admin/users/1")
+
+
+@pytest.mark.parametrize("role", ("admin", "superadmin"))
+def test_admin_estimator_available(make_user, role):
+    browser = make_user("estimatoradmin", role=role)
+    page = browser.get("/admin/estimator")
+    assert page.status_code == 200
+    assert b'Print invoice' in page.data and b'Transfer to invoice' in page.data
+    assert b'admin-estimator.js' in page.data
+    assert b'data-estimate' not in page.data
+    assert b'<script>' not in page.data
+    assert b'<style>' not in page.data
 
 
 def role_of(app, username: str) -> str:
@@ -227,3 +239,36 @@ def test_create_user_command(app):
     result = app.test_cli_runner().invoke(args=["create-user", "eve", "--admin"], input="Evesecret123\nEvesecret123\n")
     assert result.exit_code == 0, result.output
     assert role_of(app, "eve") == "admin"
+
+
+# ------------------------------------------------------------------ everyone's estimates
+
+@pytest.mark.parametrize("role", ("admin", "superadmin"))
+def test_admins_can_review_and_open_users_estimates(app, make_user, boss, role):
+    ali = make_user("ali")
+    est_id = ali.api("POST", "/api/estimates", ESTIMATE).get_json()["estimate"]["id"]
+    admin = boss if role == "superadmin" else make_user("adam", role="admin")
+
+    listing = admin.get("/admin/estimates").get_data(as_text=True)
+    assert "Corolla for Mr A" in listing and f"/admin/estimator?estimate={est_id}#invoice" in listing
+    # only the Super Admin gets links to user profiles
+    assert (f"/admin/users/{uid_of(app, 'ali')}" in listing) == (role == "superadmin")
+    assert admin.get(f"/admin/estimates/{est_id}").status_code == 200
+
+    page = admin.get(f"/admin/estimator?estimate={est_id}")
+    assert page.status_code == 200
+    html = page.get_data(as_text=True)
+    assert "data-estimate='" in html and '"cc": "1300"' in html
+    assert "Reviewing <strong>Corolla for Mr A</strong>" in html and "<script>" not in html
+    assert admin.get("/admin/estimator?estimate=999999").status_code == 404
+
+    # opening it never changes or removes the user's saved copy
+    assert ali.api("GET", "/api/estimates").get_json()["estimates"][0]["total"] == ESTIMATE["total"]
+
+
+def test_estimate_title_cannot_break_out_of_the_data_attribute(make_user, boss):
+    ali = make_user("ali")
+    evil = dict(ESTIMATE, title="x' onmouseover='alert(1)<b>")
+    est_id = ali.api("POST", "/api/estimates", evil).get_json()["estimate"]["id"]
+    html = boss.get(f"/admin/estimator?estimate={est_id}").get_data(as_text=True)
+    assert "onmouseover='alert" not in html and "<b>" not in html

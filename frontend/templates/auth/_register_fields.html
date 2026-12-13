@@ -1,0 +1,31 @@
+{% macro icon(name) -%}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{% if name == 'car' %}<path d="m5 8 2-4h10l2 4 2 3v7H3v-7zM3 10h18M7 14h1m8 0h1M5 18v3m14-3v3"/>
+{% elif name == 'person-add' %}<circle cx="9" cy="7" r="4"/><path d="M2 21v-2a5 5 0 0 1 5-5h5m6 0v8m-4-4h8"/>
+{% elif name == 'user' %}<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2z"/>
+{% elif name == 'bolt' %}<path fill="currentColor" stroke="none" d="m13 1-10 13h7l-1 9 12-14h-7l2-8z"/>
+{% elif name == 'layers' %}<path d="m12 3 10 5-10 5L2 8zm-10 9 10 5 10-5M2 16l10 5 10-5"/>
+{% elif name == 'shield' %}<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+{% elif name == 'mail' %}<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>
+{% elif name == 'lock' %}<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/>
+{% elif name == 'arrow-right' %}<path d="M3 12h17m-7-7 7 7-7 7"/>
+{% elif name == 'arrow-left' %}<path d="M21 12H4m7-7-7 7 7 7"/>
+{% endif %}
+</svg>
+{%- endmacro %}
+{% macro field_error(name) %}{% if errors[name] %}<span class="register-error" id="err-{{ name }}">{{ errors[name] }}</span>{% endif %}{% endmacro %}
+{% macro invalid(name, hint='') -%}
+{% if errors[name] %} aria-invalid="true"{% endif %}
+{% if errors[name] or hint %} aria-describedby="{{ hint }}{{ ' ' if hint and errors[name] else '' }}{{ 'err-' ~ name if errors[name] else '' }}"{% endif %}
+{%- endmacro %}
+{% macro password_field(name, label, placeholder, minimum) %}
+<div class="register-field">
+  <label for="register-{{ name }}">{{ label }} <span class="register-required" aria-hidden="true">*</span></label>
+  <div class="register-input register-input--password">
+    {{ icon('lock') }}
+    <input id="register-{{ name }}" type="password" name="{{ name }}" placeholder="{{ placeholder }}" autocomplete="new-password" minlength="{{ minimum }}" maxlength="128" required{{ invalid(name, 'register-policy' if name == 'password' else '') }}>
+    <button type="button" class="register-toggle" data-pw-toggle aria-label="Show password" aria-controls="register-{{ name }}" aria-pressed="false">Show</button>
+  </div>
+  {{ field_error(name) }}
+</div>
+{% endmacro %}

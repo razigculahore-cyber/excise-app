@@ -167,7 +167,7 @@ def json_value(db, value):
 
 
 # Explicit CLI/programmatic migration entrypoint; never invoked at application startup.
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 def init_db(url):
     from .migrations import migrate

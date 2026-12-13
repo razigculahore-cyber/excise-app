@@ -1,8 +1,9 @@
 """Who may do what. Routes call can() before acting; templates call it to decide which buttons to show.
 
     user        calculator and their own estimates only
-    admin       + users list, add normal users, set password / disable / enable normal users
-    superadmin  + everything else: admins, roles, deletion, activity log, everyone's estimates
+    admin       + users list, add normal users, set password / disable / enable normal users,
+                  view everyone's saved estimates (read-only) and load them into the admin estimator
+    superadmin  + everything else: admins, roles, deletion, activity log, user profiles
 
 Nobody can change the Super Admin account from the admin pages (it changes its own password under
 Account), and nobody can create a Super Admin from the website at all.
@@ -29,9 +30,9 @@ def can(actor, action: str, target=None) -> bool:
         return False
     role = actor["role"]
 
-    if action in ("view_users", "add_user"):
+    if action in ("view_users", "add_user", "view_all_estimates"):
         return role in (ADMIN, SUPERADMIN)
-    if action in ("add_admin", "view_activity", "view_all_estimates", "view_user_profile"):
+    if action in ("add_admin", "view_activity", "view_user_profile"):
         return role == SUPERADMIN
     if target is None:
         return False
