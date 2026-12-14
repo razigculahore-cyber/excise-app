@@ -3,6 +3,8 @@
 {% block page_class %}calc-page{% endblock %}
 {% block styles %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/calculator.css') }}">{% endblock %}
 {% block content %}
+<div class="calc" data-user="{{ user.id }}">
+  <div class="calc-main">
 <div class="page-head">
   <div>
     <p class="eyebrow">Excise &amp; Taxation</p>
@@ -27,7 +29,6 @@
 <script type="application/json" id="preload"{% if editing %} data-edit-id="{{ preload.id }}"{% endif %}>{{ preload.inputs|tojson }}</script>
 {% endif %}
 
-<div class="calc" data-user="{{ user.id }}">
   <form id="form" autocomplete="off">
     <fieldset>
       <legend class="sr-only">Transaction details</legend>
@@ -142,6 +143,7 @@
       </div>
     </fieldset>
   </form>
+  </div>
 
   <aside class="voucher-col" id="breakdown" aria-labelledby="calc-summary-title">
     <ul id="warnings" role="status" hidden></ul>

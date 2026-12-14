@@ -17,6 +17,8 @@ function Preload({ estimate, editing }: { estimate: Estimate; editing: boolean }
 export function CalculatorForm({ userId, preload, editing }: { userId: number; preload?: Estimate; editing: boolean }) {
   return <>
 <link rel="stylesheet" href="/static/css/calculator.css" precedence="calculator" />
+<div className="calc" data-user={userId}>
+  <div className="calc-main">
 <div className="page-head">
   <div>
     <p className="eyebrow">Excise &amp; Taxation</p>
@@ -27,7 +29,6 @@ export function CalculatorForm({ userId, preload, editing }: { userId: number; p
 
 {preload && <Preload estimate={preload} editing={editing} />}
 
-<div className="calc" data-user={userId}>
   <form id="form" autoComplete="off">
     <fieldset>
       <legend className="sr-only">Transaction details</legend>
@@ -142,6 +143,7 @@ export function CalculatorForm({ userId, preload, editing }: { userId: number; p
       </div>
     </fieldset>
   </form>
+  </div>
 
   <aside className="voucher-col" id="breakdown" aria-labelledby="calc-summary-title">
     <ul id="warnings" role="status" hidden></ul>

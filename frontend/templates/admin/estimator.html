@@ -11,6 +11,9 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/admin-estimator.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/workspace-shell.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/service-invoice.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/workspace-dark.css') }}">
+<script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+<script src="{{ url_for('static', filename='js/workspace-shell.js') }}"></script>
 </head>
 <body data-admin-user="{{ user.id }}"{% if loaded %} data-estimate='{{ loaded|tojson }}'{% endif %}><div class="workspace-shell">{% include "app/_workspace_chrome.html" %}<main id="workspace-content" class="workspace-content" tabindex="-1">
 <div class="wrap">
@@ -355,6 +358,5 @@
 
 
 </main></div>
-<script src="{{ url_for('static', filename='js/workspace-shell.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/admin-estimator.js') }}"></script></body>
 </html>

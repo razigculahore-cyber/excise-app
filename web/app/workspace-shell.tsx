@@ -62,6 +62,9 @@ export function WorkspaceShell({ user, csrf, children }: { user: User; csrf: str
       <div className="workspace-brand-row"><Brand /></div>
       {navigation}
     </aside>
+    <div className="workspace-resizer" role="separator" tabIndex={0} aria-orientation="vertical" aria-label="Resize sidebar"
+      aria-controls="workspace-sidebar" aria-valuemin={200} aria-valuemax={380} aria-valuenow={252}
+      title="Drag to resize. Double-click to reset." />
     <header className="workspace-header">
       <div className="workspace-header-start">
         <button type="button" className="workspace-control" data-workspace-action="collapse" aria-label="Collapse sidebar"

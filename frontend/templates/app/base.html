@@ -1,6 +1,6 @@
 {% extends "base.html" %}
-{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/workspace-shell.css') }}">{% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/workspace-shell.js') }}" defer></script>{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/workspace-shell.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/workspace-dark.css') }}"><script src="{{ url_for('static', filename='js/theme.js') }}"></script><script src="{{ url_for('static', filename='js/workspace-shell.js') }}"></script>{% endblock %}
+{% block scripts %}{% endblock %}
 {% block body %}
 <div class="workspace-shell">
   {% include "app/_workspace_chrome.html" %}

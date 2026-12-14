@@ -1,0 +1,78 @@
+/* Dark mode for signed-in pages. js/theme.js sets data-theme on <html>; light mode needs nothing here. */
+:root[data-theme="dark"] .workspace-shell {
+  --ee-deep: #e4f3ea;
+  --ee-forest: #93dbb7;
+  --ee-primary: #5ec293;
+  --ee-accent: #5ec293;
+  --ee-mint: #1c3a2d;
+  --ee-ivory: #0e1512;
+  --ee-white: #17211d;
+  --ee-text: #e3ebe6;
+  --ee-muted: #a0b2a8;
+  --ee-line: #2b3933;
+  --ee-control-line: #60776c;
+  --ee-error: #f4a3a3;
+  --ee-error-bg: #3a1a1a;
+  --ee-warning: #f0c36a;
+  --ee-warning-bg: #33290f;
+  --ee-shadow: 0 2px 4px #0004, 0 8px 24px #0003;
+  color-scheme: dark;
+}
+/* These panels are deep green in both themes, so they keep the light palette. */
+:root[data-theme="dark"] .workspace-shell :is(.workspace-sidebar, .workspace-drawer, .calc-page .v-head) {
+  --ee-deep: #003d32;
+  --ee-forest: #075443;
+  --ee-mint: #ddf5e8;
+  --ee-white: #fff;
+}
+
+/* Calculator and saved estimates */
+:root[data-theme="dark"] .calc-page { color-scheme: dark; }
+:root[data-theme="dark"] .calc-page #warnings { border-color: #6b5626; }
+:root[data-theme="dark"] .calc-page .estimate-edit-panel { background: var(--ee-mint); border-color: #35604c; }
+:root[data-theme="dark"] .calc-page .estimate-edit-panel input { background: var(--ee-ivory); border-color: var(--ee-control-line); }
+:root[data-theme="dark"] .saved-page .saved-table tbody tr:hover { background: #1c2924; }
+
+/* Administration */
+:root[data-theme="dark"] .admin-command {
+  --command-ink: #e3ebe6;
+  --command-muted: #a0b2a8;
+  --command-line: #2b3933;
+  --command-green: #93dbb7;
+}
+:root[data-theme="dark"] .admin-command :is(.command-kpi, .command-surface, .command-stats .stat, .command-dialog) { background: #17211d; border-color: var(--command-line); }
+:root[data-theme="dark"] .admin-command .command-kpi { background: radial-gradient(ellipse at top right, #1f4233, transparent 68%), #17211d; }
+:root[data-theme="dark"] .admin-command .command-all { background: linear-gradient(135deg, #003d32, #086b4d); border-color: #16644c; }
+:root[data-theme="dark"] .admin-command .command-admin { background: #2a2416; border-color: #51431f; }
+:root[data-theme="dark"] .admin-command .command-admin .command-well { background: #453818; color: #f0cf8c; }
+:root[data-theme="dark"] .admin-command .command-estimate { background: #182a24; }
+:root[data-theme="dark"] .admin-command :is(.command-well, .command-avatar) { background: #1c3a2d; color: #93dbb7; border-color: #35604c; }
+:root[data-theme="dark"] .admin-command :is(.command-alert-event .command-well, .command-dialog-icon) { background: #3a1f1c; color: #f2aca3; }
+:root[data-theme="dark"] .admin-command :is(.command-links a, .command-menu summary, .command-empty, .command-table th) { background: #131c18; border-color: #35463e; }
+:root[data-theme="dark"] .admin-command .command-table th { color: #b4c5bb; }
+:root[data-theme="dark"] .admin-command :is(.command-links a:hover, .command-table tbody tr:hover) { background: #1f2e27; }
+:root[data-theme="dark"] .admin-command :is(input:not([type=checkbox]), select) { background: #0e1512; border-color: #4a5f55; }
+:root[data-theme="dark"] .admin-command meter::-webkit-meter-bar { background: #2b3933; }
+:root[data-theme="dark"] .admin-command .command-meter meter::-webkit-meter-optimum-value { background: #5ec293; }
+:root[data-theme="dark"] .admin-command .command-meter meter::-moz-meter-bar { background: #5ec293; }
+:root[data-theme="dark"] .admin-command .command-distribution .command-meter:last-child meter::-webkit-meter-optimum-value { background: #d0a75f; }
+:root[data-theme="dark"] .admin-command .command-distribution .command-meter:last-child meter::-moz-meter-bar { background: #d0a75f; }
+
+/* Service invoice editor. The sheet itself is paper and stays white. */
+:root[data-theme="dark"] #tab-invoice {
+  --inv-ink: #e3ebe6;
+  --inv-muted: #a0b2a8;
+  --inv-line: #2b3933;
+  color-scheme: dark;
+}
+:root[data-theme="dark"] #tab-invoice :is(fieldset, .invoice-totals) { background: #17211d; }
+:root[data-theme="dark"] #tab-invoice .inv-preview-col { background: #121a17; }
+:root[data-theme="dark"] #tab-invoice legend { background: #1c3a2d; color: #b9ead0; }
+:root[data-theme="dark"] #tab-invoice :is(input, textarea) { background: #0e1512; border-color: #4a5f55; }
+:root[data-theme="dark"] #tab-invoice .item .del { background: #331c1c; color: #f4a3a3; border-color: #663636; }
+:root[data-theme="dark"] #tab-invoice :is(.presets button, button.ghost) { background: #1b2c24; color: #a9e3c5; border-color: #3a5a4b; }
+:root[data-theme="dark"] #tab-invoice :is(.presets button, button.ghost):hover { background: #25402f; }
+:root[data-theme="dark"] #tab-invoice .invoice-totals dl div { background: #1b2c24; }
+:root[data-theme="dark"] #tab-invoice .invoice-totals dl div:nth-child(2) { background: #332a15; }
+:root[data-theme="dark"] #tab-invoice .invoice-totals dl div:last-child { background: linear-gradient(115deg, #003d32, #086b4d); }
+:root[data-theme="dark"] #tab-invoice .sheet { color-scheme: light; --inv-ink: #142b27; --inv-muted: #50645b; --inv-line: #d9e6de; }

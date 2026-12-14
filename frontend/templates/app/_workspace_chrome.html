@@ -37,6 +37,7 @@
   <div class="workspace-brand-row">{{ brand() }}</div>
   {{ navigation() }}
 </aside>
+<div class="workspace-resizer" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize sidebar" aria-controls="workspace-sidebar" aria-valuemin="200" aria-valuemax="380" aria-valuenow="252" title="Drag to resize. Double-click to reset."></div>
 <header class="workspace-header">
   <div class="workspace-header-start">
     <button type="button" class="workspace-control" data-workspace-action="collapse" aria-label="Collapse sidebar" aria-controls="workspace-sidebar" aria-expanded="true">{{ icon('sidebar') }}</button>
@@ -47,6 +48,10 @@
     </ol></nav>
   </div>
   {% set display = user.full_name or user.username %}
+  <button type="button" class="workspace-theme" data-theme-toggle aria-label="Switch to dark mode">
+    <span class="workspace-theme-dark">{{ icon('moon') }}</span><span class="workspace-theme-light">{{ icon('sun') }}</span>
+    <span data-theme-label>Dark mode</span>
+  </button>
   <details class="workspace-profile">
     <summary aria-label="Account menu">
       <span class="workspace-avatar" aria-hidden="true">{{ (display.split()|map('first')|join)[:2]|upper }}</span>

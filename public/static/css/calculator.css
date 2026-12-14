@@ -21,9 +21,10 @@
 .calc-page .page-head .sub { max-width: 68ch; font-size: .93rem; margin-top: var(--ee-space-2); }
 
 .calc-page .calc {
-  grid-template-columns: minmax(0,65fr) minmax(300px,35fr);
+  grid-template-columns: minmax(0,60fr) minmax(300px,40fr);
   gap: clamp(14px,2vw,28px);
 }
+.calc-page .calc-main { display: grid; gap: var(--ee-space-4); min-width: 0; }
 .calc-page .calc form { min-width: 0; gap: var(--ee-space-3); }
 .calc-page fieldset {
   padding: var(--ee-space-4);
@@ -94,6 +95,44 @@
 .calc-page .actions .ghost { border-color: var(--ee-control-line); }
 .calc-page .note { color: var(--ee-muted); }
 
+/* Desktop: the panel starts beside the page title and is dense enough to show every line, the total
+   and the buttons at once. Row height grows with the window. */
+@media screen and (min-width: 1024px) {
+  .page.calc-page { padding-block: 12px; }
+  .calc-page { --calc-row: clamp(1.5px, calc((100dvh - 680px) / 36), 6px); }
+  .calc-page #breakdown { gap: 6px; }
+  .calc-page .v-head {
+    display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: 2px 12px;
+    padding: 10px var(--ee-space-4);
+  }
+  .calc-page .calc-summary-heading { justify-content: flex-start; }
+  .calc-page #summaryLine { grid-column: 1 / -1; margin: 0; }
+  .calc-page .total { grid-column: 2; grid-row: 1; gap: 2px; margin: 0; padding: 0; border: 0; text-align: right; }
+  .calc-page .total span { font-size: .62rem; }
+  .calc-page .total strong { font-size: 1.5rem; }
+  .calc-page .v-body { padding: 8px var(--ee-space-4) 10px; }
+  .calc-page .chips { grid-template-columns: repeat(6,minmax(0,1fr)); gap: 5px; margin-bottom: 4px; }
+  .calc-page .chips div { grid-column: span 2; padding: 3px 8px; }
+  .calc-page .chips div:is(:nth-child(4),:nth-child(5):last-child) { grid-column: span 3; }
+  .calc-page .chips dd { margin-top: 1px; }
+  .calc-page .lines :is(td,th) { padding-block: var(--calc-row); }
+  .calc-page .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .calc-page .actions button { flex: 1 1 auto; min-height: 36px; padding: 6px 4px; font-size: .72rem; white-space: nowrap; }
+  .calc-page .note { font-size: .72rem; }
+}
+/* Short windows: fees of Rs 0 do not change the total, so leave them out to keep the rest in view. */
+@media screen and (min-width: 1024px) and (max-height: 700px) {
+  .calc-page { --calc-row: clamp(1.5px, calc((100dvh - 560px) / 24), 4px); }
+  .calc-page .lines tr.zero { display: none; }
+}
+@media screen and (min-width: 1024px) and (min-height: 590px) {
+  .calc-page #breakdown { position: sticky; top: calc(var(--workspace-header,68px) + 12px); }
+}
+@media screen and (min-width: 1024px) and (max-width: 1279px) {
+  .calc-page .v-head { grid-template-columns: minmax(0,1fr); }
+  .calc-page .total { grid-column: 1; grid-row: auto; text-align: left; }
+}
+
 @media (max-width: 1023px) {
   .calc-page .calc { grid-template-columns: minmax(0,1fr); }
   .page.calc-page { padding-bottom: 88px; }
@@ -119,7 +158,8 @@
   .calc-page .page-head { margin: 0 0 4mm; }
   .calc-page .page-head h1 { font-size: 20pt; }
   .calc-page .page-head .sub { font-size: 9pt; }
-  .calc-page .calc { display: block; }
+  .calc-page .calc, .calc-page .calc-main { display: block; }
+  .calc-page .calc form { display: none !important; }
   .calc-page :is(#breakdown,.voucher) { display: block; margin: 0; }
   .calc-page .voucher {
     border: 0;
