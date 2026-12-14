@@ -7,6 +7,8 @@ html:has(.login-shell--user) { scrollbar-width: none; }
   --green: #00563e;
   --mint: #a8f4b7;
   --unit: clamp(12px, min(1.01vw, 1.58dvh), 28px);
+  --field-size: max(15px, calc(var(--unit) * 1.1));
+  --field-ratio: 3.2;
   position: relative;
   isolation: isolate;
   min-height: 100dvh;
@@ -20,6 +22,7 @@ html:has(.login-shell--user) { scrollbar-width: none; }
 
   &.login-shell--admin {
     --unit: clamp(12px, min(.96vw, 1.66dvh), 28px);
+    --field-ratio: 3.4;
     background: linear-gradient(90deg, transparent 0 53.5%, #eff5ef 53.5%), radial-gradient(ellipse at 43% 0%, #145a47, #023b32 55%);
   }
 
@@ -186,7 +189,7 @@ html:has(.login-shell--user) { scrollbar-width: none; }
   & .input-leading { position: absolute; left: 1em; top: 50%; transform: translateY(-50%); color: #495a57; pointer-events: none; }
   &.login-shell--admin .input-leading { color: #066345; }
   & .login-card :is(.login-input-wrap,.pw-wrap) input {
-    display: block; min-width: 0; width: 100%; min-height: max(48px,3.2em); font: inherit; border: 1px solid #dad9cd;
+    display: block; min-width: 0; width: 100%; min-height: max(48px,3.2em); font: inherit; font-size: var(--field-size); border: 1px solid #dad9cd;
     border-radius: .7em; background: #ffffff22; color: #102520; padding: .66em 1em .66em 3.2em;
     box-shadow: inset 0 0 0 1px #15372b06;
   }
@@ -209,7 +212,16 @@ html:has(.login-shell--user) { scrollbar-width: none; }
     -webkit-text-fill-color: #102520; box-shadow: inset 0 0 0 100em #fbfaf4;
   }
   &.login-shell--admin .login-card input:is(:autofill, :-webkit-autofill) { box-shadow: inset 0 0 0 100em #fcfdfc; }
-  & .login-card input:-webkit-autofill::first-line { font: 400 1rem/1.45 "Segoe UI", Arial, sans-serif; font-size: calc(var(--unit) * 1.1); }
+  /* Until the first click Chrome draws a saved login at a fixed 13.33px that no font rule can change,
+     so scale the field up to the intended text size and divide its box sizes back down. */
+  @supports (zoom: calc(2px / 1px)) {
+    & .login-card :is(.login-input-wrap,.pw-wrap) input:autofill {
+      --field-scale: calc(var(--field-size) / 13.3333px);
+      zoom: var(--field-scale); font-size: 13.3333px;
+      min-height: calc(max(48px, var(--field-size) * var(--field-ratio)) / var(--field-scale));
+      border-width: calc(1px / var(--field-scale));
+    }
+  }
   & .form-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .45em 1em; }
   & .login-card .check { display: flex; align-items: center; gap: .62em; min-height: 36px; font-size: 1em; font-weight: 400; cursor: pointer; }
   & .check input { width: 1.45em; height: 1.45em; margin: 0; accent-color: var(--green); }
@@ -283,7 +295,7 @@ html:has(.login-shell--user) { scrollbar-width: none; }
 }
 
 @media (max-width: 899px) {
-  .login-shell, .login-shell.login-shell--admin { --unit: 15px; }
+  .login-shell, .login-shell.login-shell--admin { --unit: 15px; --field-size: 16px; }
   .login-shell.login-shell--admin { background: linear-gradient(155deg,#003d31,#0c5944); }
   .login-shell.login-shell--admin .executive-artwork { background: none; }
   .login-shell.login-shell--admin .executive-artwork::after {
